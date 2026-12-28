@@ -14,7 +14,7 @@ window.WEDDING = {
   locationLng: 120.56432, // 微信地图导航经度（GCJ-02，临时占位：桐乡市区），上线前换成宴席实际位置
   inviteTitle: "我们结婚啦！",
   inviteCopy: "欢迎来喝喜酒！",
-  photoSrc: ["assets/photo-1.png", "assets/photo-2.png", "assets/photo-3.png", "assets/photo-4.png"], // 多张轮播；单张写字符串
+  photoSrc: ["assets/photo-1.webp", "assets/photo-2.webp", "assets/photo-3.webp", "assets/photo-4.webp"], // 多张轮播；单张写字符串
   shareTitle: "我们结婚啦！欢迎来喝喜酒",
   shareDesc: "2027年5月2日晚宴 · 桐乡市平家门——先通关，再看请柬！"
 };

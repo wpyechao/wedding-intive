@@ -867,8 +867,8 @@
   }
   el("navWeChat").addEventListener("click", function () {
     if (!isWeChat) return;
-    if (!wxSdkReady) { inviteMsg(wxSdkError ? "微信地图暂时不可用，可以先复制地址" : "微信地图正在加载，请稍后再点"); return; }
-    if (!hasMapCoords() || !window.wx || typeof window.wx.openLocation !== "function") { inviteMsg("微信地图位置还没配好，可以先复制地址"); return; }
+    if (!wxSdkReady) { inviteMsg(wxSdkError ? "微信地图暂时不可用，请稍后再试" : "微信地图正在加载，请稍后再点"); return; }
+    if (!hasMapCoords() || !window.wx || typeof window.wx.openLocation !== "function") { inviteMsg("微信地图位置还没配好，请稍后再试"); return; }
     window.wx.openLocation({
       latitude: Number(W.locationLat),
       longitude: Number(W.locationLng),
@@ -879,7 +879,7 @@
       fail: function (res) {
         var msg = (res && res.errMsg) || "";
         if (msg.indexOf("cancel") >= 0) return;
-        inviteMsg("微信地图没打开，可以先复制地址");
+        inviteMsg("微信地图没打开，请稍后再试");
       }
     });
   });
@@ -1042,12 +1042,6 @@
     try { if (!sessionStorage.getItem("wxOAuthState")) getWxOAuthConfig(); } catch (e) { getWxOAuthConfig(); }
   }
   function fallbackCopy(txt) { var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); }
-  el("copyAddrBtn").addEventListener("click", function () {
-    var txt = (W.addressText || "") + " " + (W.dateText || "");
-    function done() { inviteMsg("地址已复制，快去导航吧！"); }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt); done(); });
-    else { fallbackCopy(txt); done(); }
-  });
   el("shareBtn").addEventListener("click", function () {
     if (isWeChat) { inviteMsg("点右上角「···」→ 发送给朋友 / 分享到朋友圈，标题和封面已配好！"); return; }
     var data = { title: W.shareTitle || "我们结婚啦！", text: W.shareDesc || "", url: location.href };

@@ -1176,6 +1176,8 @@ html.rank-open body { overflow: hidden; }
   gap: 8px;
 }
 
+.action-sub #inviteRankBtn { grid-column: 1 / -1; }
+
 .invite-actions .big-btn {
   width: 100%;
   min-width: 0;
