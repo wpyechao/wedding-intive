@@ -127,6 +127,7 @@
       <form id="scoreForm" class="inline-form">
         <label class="sr-only" for="scoreName">上榜 / 祝福昵称</label>
         <input id="scoreName" type="text" maxlength="16" placeholder="微信名 / 昵称（上榜、祝福共用）" autocomplete="nickname">
+        <button id="wxNameBtnScore" class="big-btn wx-name-btn" type="button" hidden>一键取微信名</button>
         <button class="big-btn primary" type="submit">上排行榜</button>
       </form>
       <p id="scoreMsg" class="msg" role="status"></p>
@@ -210,8 +211,11 @@
           <p class="section-sub">点一句快捷祝福，或自己写一句。发出后会飘过全场，昵称可留空。</p>
           <div class="quick-phrases" id="quickPhrases"></div>
           <form id="danmakuForm" class="danmaku-form">
-            <label class="sr-only" for="danmakuName">上榜 / 祝福昵称</label>
-            <input id="danmakuName" type="text" maxlength="16" placeholder="微信名 / 昵称（上榜、祝福共用）" autocomplete="nickname">
+            <div class="danmaku-name-row">
+              <label class="sr-only" for="danmakuName">上榜 / 祝福昵称</label>
+              <input id="danmakuName" type="text" maxlength="16" placeholder="微信名 / 昵称（上榜、祝福共用）" autocomplete="nickname">
+              <button id="wxNameBtnDanmaku" class="big-btn wx-name-btn" type="button" hidden>一键取微信名</button>
+            </div>
             <div class="danmaku-send-row">
               <label class="sr-only" for="danmakuText">祝福内容</label>
               <input id="danmakuText" type="text" maxlength="30" placeholder="写一句祝福…">

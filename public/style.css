@@ -504,6 +504,7 @@ canvas#gameCanvas {
 @media (hover: hover) {
   .big-btn:hover { background: var(--gold-hi); }
   .big-btn.primary:hover { background: #b03f08; }
+  .wx-name-btn:hover { background: var(--green-hi); }
   .icon-btn:hover { background: var(--gold-hi); }
   .quick-phrases button:hover { background: var(--gold-hi); }
 }
@@ -651,6 +652,19 @@ input:focus {
 .inline-form .big-btn {
   flex: 0 0 auto;
   padding-inline: 16px;
+}
+
+.wx-name-btn {
+  flex: 0 0 auto;
+  padding-inline: 10px;
+  background: var(--green);
+  color: var(--ink);
+  font-size: 13px;
+  box-shadow: inset 0 3px 0 var(--green-hi), 0 4px 0 var(--ink);
+}
+
+.wx-name-btn:active {
+  box-shadow: inset 0 2px 0 var(--green-hi), 0 1px 0 var(--ink);
 }
 
 .leaderboard {
@@ -1038,6 +1052,20 @@ input:focus {
   flex-direction: column;
   gap: 8px;
   margin: 0;
+}
+
+.danmaku-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.danmaku-name-row input { flex: 1 1 auto; }
+
+.danmaku-name-row .wx-name-btn {
+  min-height: 48px;
+  padding: 8px 10px;
 }
 
 .danmaku-send-row {

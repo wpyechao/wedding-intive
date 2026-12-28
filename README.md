@@ -78,3 +78,4 @@ node server.js
 
 角色与场景为代码绘制的像素图（保证逐帧对齐和跳跃判定一致），在原版 FC 横版跳跃、金币、蘑菇、水管、砖块与斜坡旗杆的玩法基础上加入新郎新娘与婚礼元素。像素字体 Fusion Pixel 12px 按 SIL Open Font License 1.1 使用，许可证见 `public/fonts/OFL.txt` 与 `public/fonts/LICENSES/`。
 - 上榜与祝福昵称共用：`scoreName` 与 `danmakuName` 实时互同步，值存 `localStorage.weddingName`，下次打开自动回填两处；H5 无法用测试号/个人号自动读取真实微信昵称（需已认证服务号 OAuth 网页授权且会多一次授权跳转），宾客填一次自己的微信名即可在全页上榜与弹幕复用。
+- 微信昵称一键填入：微信内「上榜 / 祝福」表单显示「一键取微信名」按钮，点击走 `snsapi_userinfo` 网页授权（测试号后台需把 `wedding.impyc.cn` 配到「网页授权获取用户基本信息 / 网页授权域名」，正式号需已认证服务号）；授权回调带 `code` 回本站后由 `GET /api/wx-oauth/userinfo?code=` 在服务端用 AppID/Secret 换 `sns/userinfo` 昵称，前端 `rememberName()` 自动同步两个输入框并写 `localStorage.weddingName`，同时用 `history.replaceState` 清掉 URL 上的 `code/state`；从通关结算区发起时返回后恢复上次成绩区，授权跳转用 `location.replace` 少留历史记录。首次授权需用户在微信授权页点「允许」，之后本机已记住昵称无需再点。

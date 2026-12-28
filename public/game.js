@@ -2,6 +2,7 @@
   "use strict";
   document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });
   var W = window.WEDDING || {};
+  var isWeChat = /MicroMessenger/i.test(navigator.userAgent);
   var canvas = document.getElementById("gameCanvas");
   var ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = false;
@@ -335,14 +336,21 @@
     burst(FLAG_X, state.y, 24, true);
   }
   var finalResult = null;
+  function paintResult(r) {
+    el("finalCoins").textContent = r.coins;
+    el("finalMush").textContent = r.mushrooms;
+    el("finalFalls").textContent = r.falls;
+    el("finalScore").textContent = r.score;
+    el("scoreSection").hidden = false;
+  }
   function completeFinish() {
     var c = counts(), rem = remainingNow(), perfect = state.falls === 0;
     var score = Math.max(0, c.coins * 10 + c.mushrooms * 50 + rem * 10 + (perfect ? 100 : 0) - state.falls * 50);
     finalResult = { coins: c.coins, mushrooms: c.mushrooms, falls: state.falls, remaining: rem, perfect: perfect ? 1 : 0, score: score };
     localStorage.setItem("weddingCleared", "1");
     localStorage.setItem("weddingLastScore", JSON.stringify(finalResult));
-    el("finalCoins").textContent = c.coins; el("finalMush").textContent = c.mushrooms; el("finalFalls").textContent = state.falls; el("finalScore").textContent = score;
-    el("scoreSection").hidden = false; state.mode = "done";
+    paintResult(finalResult);
+    state.mode = "done";
     setTimeout(function () { el("scoreSection").scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
   }
   function update(dt) {
@@ -601,7 +609,9 @@
   if (clearedBefore) {
     el("startBtn").textContent = "再来一次";
     el("clearedHint").hidden = false;
-    setTimeout(function () { el("inviteSection").scrollIntoView(); }, 150);
+    var pendingOAuthReturn = "";
+    try { pendingOAuthReturn = sessionStorage.getItem("wxOAuthReturn") || ""; } catch (e) {}
+    if (pendingOAuthReturn !== "score") setTimeout(function () { el("inviteSection").scrollIntoView(); }, 150);
   }
   updateHud();
   function setText(id, v) { var n = el(id); if (n && v) n.textContent = v; }
@@ -627,7 +637,7 @@
   setMeta('meta[itemprop="name"]', pageTitle);
   setMeta('meta[itemprop="description"]', pageDesc);
   // 微信 JS-SDK 自定义分享（聊天 + 朋友圈）；后端未配置公众号时返回 503，前端静默跳过走 og 卡片兜底。
-  if (/MicroMessenger/i.test(navigator.userAgent) && window.wx) {
+  if (isWeChat && window.wx) {
     var shareUrl = location.href.split("#")[0];
     var shareImg = location.origin + "/assets/share-cover.png";
     fetch("/api/wx-signature?url=" + encodeURIComponent(shareUrl))
@@ -671,10 +681,67 @@
     if (danmakuNameInput.value !== v) danmakuNameInput.value = v;
     if (v) localStorage.setItem("weddingName", v);
   }
+  function nameMsgNode(target) { return target === "score" ? el("scoreMsg") : el("danmakuMsg"); }
+  function showNameMsg(target, text) { var node = nameMsgNode(target); if (node) node.textContent = text || ""; }
+  function startWxOAuth(target) {
+    if (!isWeChat) { showNameMsg(target, "请在微信中打开后再取微信昵称"); return; }
+    showNameMsg(target, "正在打开微信授权…");
+    fetch("/api/wx-oauth/config")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (cfg) {
+        if (!cfg || !cfg.appId) { showNameMsg(target, "微信昵称授权暂未配置好"); return; }
+        var state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+        sessionStorage.setItem("wxOAuthState", state);
+        sessionStorage.setItem("wxOAuthReturn", target);
+        var redirect = encodeURIComponent(location.origin + "/");
+        location.replace("https://open.weixin.qq.com/connect/oauth2/authorize?appid=" + encodeURIComponent(cfg.appId) + "&redirect_uri=" + redirect + "&response_type=code&scope=snsapi_userinfo&state=" + encodeURIComponent(state) + "#wechat_redirect");
+      })
+      .catch(function () { showNameMsg(target, "网络开小差，稍后再试"); });
+  }
+  function handleWxOAuthCallback() {
+    var params = new URLSearchParams(location.search);
+    var state = params.get("state") || "", code = params.get("code") || "";
+    var savedState = "";
+    try { savedState = sessionStorage.getItem("wxOAuthState") || ""; } catch (e) {}
+    if (!state || !savedState || state !== savedState) return;
+    var target = "danmaku";
+    try { target = sessionStorage.getItem("wxOAuthReturn") || "danmaku"; sessionStorage.removeItem("wxOAuthState"); sessionStorage.removeItem("wxOAuthReturn"); } catch (e) {}
+    function cleanUrl() {
+      var u = new URL(location.href);
+      u.searchParams.delete("code"); u.searchParams.delete("state");
+      history.replaceState(null, "", u.pathname + (u.searchParams.toString() ? "?" + u.searchParams.toString() : "") + u.hash);
+    }
+    if (!code) { cleanUrl(); showNameMsg(target, "微信授权未完成，可再点一次按钮"); return; }
+    showNameMsg(target, "正在获取微信昵称…");
+    fetch("/api/wx-oauth/userinfo?code=" + encodeURIComponent(code))
+      .then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
+      .then(function (res) {
+        cleanUrl();
+        if (!res.ok || !res.data || !res.data.nickname) { showNameMsg(target, (res.data && res.data.error) || "获取微信昵称失败"); return; }
+        rememberName(res.data.nickname);
+        if (target === "score") {
+          try {
+            var savedResult = JSON.parse(localStorage.getItem("weddingLastScore") || "null");
+            if (savedResult && typeof savedResult.score === "number") { finalResult = savedResult; paintResult(savedResult); }
+          } catch (e) {}
+          showNameMsg("score", "已填入微信昵称：" + res.data.nickname);
+          setTimeout(function () { el("scoreSection").scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
+        } else {
+          showNameMsg(target, "已填入微信昵称：" + res.data.nickname);
+          setTimeout(function () { el("inviteSection").scrollIntoView({ behavior: "smooth" }); }, 80);
+        }
+      })
+      .catch(function () { cleanUrl(); showNameMsg(target, "网络开小差，昵称没取到"); });
+  }
   var savedName = localStorage.getItem("weddingName") || "";
   if (savedName) { scoreNameInput.value = savedName; danmakuNameInput.value = savedName; }
   scoreNameInput.addEventListener("input", function () { rememberName(scoreNameInput.value); });
   danmakuNameInput.addEventListener("input", function () { rememberName(danmakuNameInput.value); });
+  [["wxNameBtnScore", "score"], ["wxNameBtnDanmaku", "danmaku"]].forEach(function (pair) {
+    var btn = el(pair[0]); if (!btn) return;
+    if (isWeChat) btn.hidden = false;
+    btn.addEventListener("click", function () { startWxOAuth(pair[1]); });
+  });
   function fallbackCopy(txt) { var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); }
   el("copyAddrBtn").addEventListener("click", function () {
     var txt = (W.addressText || "") + " " + (W.dateText || "");
@@ -683,7 +750,7 @@
     else { fallbackCopy(txt); done(); }
   });
   el("shareBtn").addEventListener("click", function () {
-    if (/MicroMessenger/i.test(navigator.userAgent)) { inviteMsg("点右上角「···」→ 发送给朋友 / 分享到朋友圈，标题和封面已配好！"); return; }
+    if (isWeChat) { inviteMsg("点右上角「···」→ 发送给朋友 / 分享到朋友圈，标题和封面已配好！"); return; }
     var data = { title: W.shareTitle || "我们结婚啦！", text: W.shareDesc || "", url: location.href };
     if (navigator.share) navigator.share(data).then(function () { inviteMsg("分享成功，谢谢！"); }, function () {});
     else { fallbackCopy(location.href); inviteMsg("链接已复制！微信里请点右上角「···」分享到朋友圈/好友"); }
@@ -773,5 +840,6 @@
       .catch(function () { el("danmakuMsg").textContent = "网络开小差，稍后再试"; })
       .then(function () { setTimeout(function () { dmBusy = false; }, 5000); });
   }
+  handleWxOAuthCallback();
   resumeAudio();
 })();

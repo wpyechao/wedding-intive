@@ -108,6 +108,17 @@ function wxSign(ticket, nonceStr, timestamp, url) {
   const s = `jsapi_ticket=${ticket}&noncestr=${nonceStr}&timestamp=${timestamp}&url=${url}`;
   return crypto.createHash("sha1").update(s, "utf8").digest("hex");
 }
+async function getWxOAuthUser(code) {
+  const tokenUrl = `https://api.weixin.qq.com/sns/oauth2/access_token?appid=${encodeURIComponent(WX_APP_ID)}&secret=${encodeURIComponent(WX_APP_SECRET)}&code=${encodeURIComponent(code)}&grant_type=authorization_code`;
+  const tokenRes = await fetch(tokenUrl, { signal: AbortSignal.timeout(10000) });
+  const token = await tokenRes.json();
+  if (!token.access_token || !token.openid) throw new Error(`wx oauth token ${token.errcode || ""} ${token.errmsg || ""}`);
+  const infoUrl = `https://api.weixin.qq.com/sns/userinfo?access_token=${encodeURIComponent(token.access_token)}&openid=${encodeURIComponent(token.openid)}&lang=zh_CN`;
+  const infoRes = await fetch(infoUrl, { signal: AbortSignal.timeout(10000) });
+  const info = await infoRes.json();
+  if (!info.nickname) throw new Error(`wx oauth userinfo ${info.errcode || ""} ${info.errmsg || ""}`);
+  return info;
+}
 
 const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2" };
 function serveStatic(req, res, pathname) {
@@ -141,6 +152,22 @@ const server = http.createServer(async (req, res) => {
       const nonceStr = crypto.randomBytes(8).toString("hex");
       const timestamp = Math.floor(Date.now() / 1000);
       return sendJson(res, 200, { appId: WX_APP_ID, timestamp, nonceStr, signature: wxSign(ticket, nonceStr, timestamp, pageUrl) });
+    }
+    if (req.method === "GET" && p === "/api/wx-oauth/config") {
+      if (!WX_APP_ID || !WX_APP_SECRET) return sendJson(res, 503, { error: "wx not configured" });
+      return sendJson(res, 200, { appId: WX_APP_ID });
+    }
+    if (req.method === "GET" && p === "/api/wx-oauth/userinfo") {
+      if (!WX_APP_ID || !WX_APP_SECRET) return sendJson(res, 503, { error: "wx not configured" });
+      const code = (url.searchParams.get("code") || "").trim();
+      if (!/^[A-Za-z0-9_-]{8,256}$/.test(code)) return sendJson(res, 400, { error: "bad code" });
+      try {
+        const info = await getWxOAuthUser(code);
+        return sendJson(res, 200, { nickname: cleanText(info.nickname, 40) });
+      } catch (e) {
+        console.error("wx oauth userinfo failed:", e.message);
+        return sendJson(res, 502, { error: "获取微信昵称失败，请重试" });
+      }
     }
     if (req.method === "POST" && p === "/api/admin/verify") {
       if ((req.headers["x-admin-token"] || "") !== ADMIN_TOKEN) return sendJson(res, 403, { error: "管理员口令不对" });
