@@ -9,6 +9,7 @@
   var VW = 420, VH = 640, GROUND_Y = 540, TILE = 40;
   var SPEED = 180, PAR_TIME = 25;
   var FLAG_X = 4050, CASTLE_X = 4190, WORLD_END = CASTLE_X + 65 + VW / 2;
+  var FLAG_POLE_H = 280, FLAG_BONUS_MAX = 300;
   var JUMP_PEAK = 170, JUMP_DIST = 250, JUMP_AIR = 1.15;
   var RAMP_X = 3740, RAMP_W = 210, RAMP_H = 160;
   function gapSeg(gapStart, gapEnd) {
@@ -53,46 +54,49 @@
     if (x >= RAMP_X && x < RAMP_X + RAMP_W) return GROUND_Y - RAMP_H * (x - RAMP_X) / RAMP_W;
     return GROUND_Y;
   }
-  var PAL = { R: "#e7402e", S: "#ffcf9e", B: "#6b3a12", K: "#222222", U: "#2456d6", W: "#ffffff", Y: "#ffd23e", P: "#ff8fab", p: "#ff5d8f", G: "#2fae4e", V: "#dff3ff", O: "#d98a1b", N: "#f8b800", L: "#e05a7a" };
+  var PAL = { R: "#e7402e", S: "#ffcf9e", B: "#6b3a12", K: "#222222", U: "#2456d6", W: "#ffffff", Y: "#ffd23e", P: "#ff8fab", p: "#ff5d8f", G: "#2fae4e", V: "#dff3ff", O: "#d98a1b", N: "#f8b800", L: "#e05a7a",
+    H: "#1a1a22", C: "#4c4c58", D: "#33333d", T: "#2c5747", F: "#46525f", Q: "#fff7ea", q: "#ecdcc8", E: "#ffd7e2", e: "#fff0f5", J: "#f19bb0" };
+  // 新郎：黑短发刘海 + 细框眼镜 + 炭灰西装 + 白衬衫 + 墨绿领带（按婚纱照图1）
   var GROOM_BODY = [
-    "...RRRRR....",
-    "..RRRRRRRRR.",
-    "..BBBSSSSS..",
-    "..BBSSSSKS..",
-    "..BSSSSSKS..",
-    "..BSSSSSSSSS",
-    "...SSSKKKKK.",
-    "....SSKKKK..",
-    "...RRRRRR...",
-    "..RRRUUURR..",
-    ".RRRUYUYURR.",
-    ".WWRUUUUURWW",
-    "..WUUUUUUW.."
+    "...HHHHHH...",
+    "..HHHHHHHH..",
+    "..HHHHHHHH..",
+    "..HHSSSSSH..",
+    "..HSSSSSSH..",
+    "..HSFFSFFS..",
+    "..HSKSSKSS..",
+    "...SSWWSS...",
+    "..CCCCTCCC..",
+    ".CCCCQTQCCC.",
+    ".CCCCQTQCCC.",
+    ".SWCCQTQCCWS",
+    "..CCCCCCCC.."
   ];
   var GROOM_LEGS = {
-    runA: ["...UUUUUU...", "..UUU..UUU..", ".BBBB...UUU.", ".BBB....BBBB"],
-    runB: ["...UUUUUU...", "..UUU..UUU..", "..UUU..UUU..", ".BBBB..BBBB."],
-    jump: ["...UUUUUU...", "..UUU..UUU..", ".BBBB..BBBB.", ".BBB....BBB."]
+    runA: ["...DDDDDD...", "..DDD..DDD..", ".HHHH...DDD.", ".HHH....HHHH"],
+    runB: ["...DDDDDD...", "..DDD..DDD..", "..DDD..DDD..", ".HHHH..HHHH."],
+    jump: ["...DDDDDD...", "..DDD..DDD..", ".HHHH..HHHH.", ".HHH....HHH."]
   };
+  // 新娘：黑发低盘 + 珍珠耳坠 + 淡粉头纱（画面左侧）+ 白色抹胸蓬裙（按婚纱照图1）
   var BRIDE_BODY = [
-    "...Y.YY.Y...",
-    "...YYYYYY...",
-    "...NNUUNN...",
-    "..YYYYYYYY..",
-    ".YYSSYYSSYY.",
-    ".YOSSUSUSOY.",
-    ".YOSSSSSSOY.",
-    ".YOSSSSLSOY.",
-    "..YYSSSSYY..",
-    "YPWPPSSPPWPY",
-    "YPWPPUUPPWPY",
-    "YYWPPPPPPWYY",
-    "...pppppp..."
+    "....HHHH....",
+    "...HHHHHH...",
+    "EeHHHHHHHH..",
+    "EeHHSSSSHH..",
+    "EeHSSSSSSH..",
+    "EeHSKSSKSH..",
+    "EeHJSSSSJHW.",
+    "EeHSSLLSSH..",
+    ".EeHSSSSH...",
+    "EeSSSSSSSS..",
+    "EeSQQQQQQS..",
+    "ESSQQQQQQSS.",
+    ".SQQQQQQQQS."
   ];
   var BRIDE_LEGS = {
-    runA: ["..PPPPPPPP..", "PpPPPPPPPPpP", "..pp....pp.."],
-    runB: ["..PPPPPPPP..", "PPpPPPPPPpPP", "...pp..pp..."],
-    jump: [".PPPPPPPPPP.", "pPPPPPPPPPPp", "..pp....pp.."]
+    runA: ["..QQQQQQQQ..", "QqQQQQQQQQqQ", "qQQQqQQqQQQq"],
+    runB: ["..QQQQQQQQ..", "QqQQQQQQQQqQ", "qQQqQQQQqQQq"],
+    jump: [".QQQQQQQQQQ.", "qQQQQQQQQQQq", "qQQqQQQQqQQq"]
   };
   function drawSprite(rows, x, y, scale) {
     for (var r = 0; r < rows.length; r++) { var row = rows[r]; for (var c = 0; c < row.length; c++) { var col = PAL[row[c]]; if (!col) continue; ctx.fillStyle = col; ctx.fillRect(Math.round(x + c * scale), Math.round(y + r * scale), scale, scale); } }
@@ -277,7 +281,7 @@
     if (bgmTimer && bgmTrack === currentTrack()) return;
     stopBgm(); startBgm();
   }
-  var state = { mode: "cover", x: 70, y: GROUND_Y, baseY: GROUND_Y, airT: 0, airDur: 0, jumpFrom: 0, jumpTo: 0, peak: 0, blockedBy: null, bonusCoins: 0, falls: 0, startAt: 0, elapsed: 0, flagAnim: 0, castleFlag: 0, fwCount: 0, dropVy: 0, finishT: 0, finishStartX: 0, finishStartY: GROUND_Y, fallVx: 0, particles: [], camX: 0, lastTs: 0, time: 0 };
+  var state = { mode: "cover", x: 70, y: GROUND_Y, baseY: GROUND_Y, airT: 0, airDur: 0, jumpFrom: 0, jumpTo: 0, peak: 0, blockedBy: null, bonusCoins: 0, falls: 0, startAt: 0, elapsed: 0, flagAnim: 0, castleFlag: 0, fwCount: 0, dropVy: 0, finishT: 0, finishStartX: 0, finishStartY: GROUND_Y, flagHeight: 0, flagScore: 0, fallVx: 0, particles: [], camX: 0, lastTs: 0, time: 0 };
   var clearedBefore = localStorage.getItem("weddingCleared") === "1";
   var el = function (id) { return document.getElementById(id); };
   var hudCoins = el("hudCoins"), hudMush = el("hudMush"), hudScore = el("hudScore"), hudTime = el("hudTime");
@@ -286,10 +290,11 @@
   musicBtn.addEventListener("click", function () { musicOn = !musicOn; musicBtn.classList.toggle("is-muted", !musicOn); musicBtn.setAttribute("aria-pressed", musicOn ? "true" : "false"); if (musicOn) { initAudio(); setBgm(); } else stopBgm(); });
   function counts() { var c = 0, m = 0; coins.forEach(function (k) { if (k.got) c++; }); mushrooms.forEach(function (k) { if (k.got) m++; }); return { coins: c + state.bonusCoins, mushrooms: m }; }
   function remainingNow() { if (!state.startAt) return PAR_TIME; return Math.max(0, Math.round(PAR_TIME - state.elapsed)); }
-  function liveScore() { var c = counts(); return Math.max(0, c.coins * 10 + c.mushrooms * 50 + remainingNow() * 10 + (state.falls === 0 ? 100 : 0) - state.falls * 50); }
+  function flagScoreFor(h) { return Math.round(Math.max(0, Math.min(FLAG_POLE_H, h)) / FLAG_POLE_H * FLAG_BONUS_MAX / 10) * 10; }
+  function liveScore() { var c = counts(); return Math.max(0, c.coins * 10 + c.mushrooms * 50 + remainingNow() * 10 + (state.falls === 0 ? 100 : 0) - state.falls * 50 + state.flagScore); }
   function updateHud() { var c = counts(); hudCoins.textContent = c.coins + "/" + (coins.length + qBlocks.length); hudMush.textContent = c.mushrooms + "/" + mushrooms.length; hudScore.textContent = liveScore(); hudTime.textContent = remainingNow(); }
   function resetRun() {
-    state.x = 70; state.y = GROUND_Y; state.baseY = GROUND_Y; state.airT = 0; state.airDur = 0; state.blockedBy = null; state.bonusCoins = 0; state.falls = 0; state.elapsed = 0; state.flagAnim = 0; state.castleFlag = 0; state.fwCount = 0; state.dropVy = 0; state.finishT = 0; state.finishStartX = 0; state.finishStartY = GROUND_Y; state.fallVx = 0; state.particles = []; state.startAt = performance.now();
+    state.x = 70; state.y = GROUND_Y; state.baseY = GROUND_Y; state.airT = 0; state.airDur = 0; state.blockedBy = null; state.bonusCoins = 0; state.falls = 0; state.elapsed = 0; state.flagAnim = 0; state.castleFlag = 0; state.fwCount = 0; state.dropVy = 0; state.finishT = 0; state.finishStartX = 0; state.finishStartY = GROUND_Y; state.flagHeight = 0; state.flagScore = 0; state.fallVx = 0; state.particles = []; state.startAt = performance.now();
     coins.forEach(function (k) { k.got = false; });
     mushrooms.forEach(function (k) { k.got = false; });
     qBlocks.forEach(function (q) { q.used = false; q.bump = 0; });
@@ -329,8 +334,11 @@
   }
   function finishLevel() {
     if (state.mode === "finishing" || state.mode === "done") return;
-    if (state.startAt) { state.elapsed = (performance.now() - state.startAt) / 1000; updateHud(); }
-    state.mode = "finishing"; state.finishT = 0; state.finishStartX = state.x; state.finishStartY = Math.max(state.y, GROUND_Y - 280); state.blockedBy = null; state.flagAnim = 0; state.castleFlag = 0; state.fwCount = 0;
+    if (state.startAt) state.elapsed = (performance.now() - state.startAt) / 1000;
+    state.mode = "finishing"; state.finishT = 0; state.finishStartX = state.x; state.finishStartY = Math.max(state.y, GROUND_Y - FLAG_POLE_H); state.blockedBy = null; state.flagAnim = 0; state.castleFlag = 0; state.fwCount = 0;
+    state.flagHeight = Math.max(0, Math.min(FLAG_POLE_H, GROUND_Y - state.finishStartY));
+    state.flagScore = flagScoreFor(state.flagHeight);
+    updateHud();
     stopBgm(); sfxFanfare(); sfxMushroom();
     setTimeout(function () { if (state.mode === "finishing" || state.mode === "done") setBgm(); }, 1100);
     burst(FLAG_X, state.y, 24, true);
@@ -340,13 +348,14 @@
     el("finalCoins").textContent = r.coins;
     el("finalMush").textContent = r.mushrooms;
     el("finalFalls").textContent = r.falls;
+    el("finalFlag").textContent = r.flagScore || 0;
     el("finalScore").textContent = r.score;
     el("scoreSection").hidden = false;
   }
   function completeFinish() {
     var c = counts(), rem = remainingNow(), perfect = state.falls === 0;
-    var score = Math.max(0, c.coins * 10 + c.mushrooms * 50 + rem * 10 + (perfect ? 100 : 0) - state.falls * 50);
-    finalResult = { coins: c.coins, mushrooms: c.mushrooms, falls: state.falls, remaining: rem, perfect: perfect ? 1 : 0, score: score };
+    var score = Math.max(0, c.coins * 10 + c.mushrooms * 50 + rem * 10 + (perfect ? 100 : 0) - state.falls * 50 + state.flagScore);
+    finalResult = { coins: c.coins, mushrooms: c.mushrooms, falls: state.falls, remaining: rem, perfect: perfect ? 1 : 0, flagHeight: state.flagHeight, flagScore: state.flagScore, score: score };
     localStorage.setItem("weddingCleared", "1");
     localStorage.setItem("weddingLastScore", JSON.stringify(finalResult));
     paintResult(finalResult);
@@ -574,6 +583,11 @@
       if (p.heart) { ctx.fillStyle = p.color; ctx.font = "16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("♥", sx(p.x), p.y); ctx.textAlign = "left"; }
       else { ctx.globalAlpha = Math.max(0, Math.min(1, p.life)); ctx.fillStyle = p.color; ctx.fillRect(sx(p.x) - 3, p.y - 3, 6, 6); ctx.globalAlpha = 1; }
     });
+    if (ending && state.finishT < 2.4) {
+      var flagText = "降旗 +" + state.flagScore + " 分";
+      ctx.font = "900 20px sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "#000000";
+      ctx.strokeText(flagText, VW / 2, 150); ctx.fillStyle = "#ffd23e"; ctx.fillText(flagText, VW / 2, 150); ctx.textAlign = "left";
+    }
     if (ending && state.finishT >= 2.8) {
       ctx.font = "900 24px sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 6; ctx.strokeStyle = "#000000";
       ctx.strokeText("欢迎来喝喜酒！", VW / 2, VH - 26); ctx.fillStyle = "#ffd23e"; ctx.fillText("欢迎来喝喜酒！", VW / 2, VH - 26); ctx.textAlign = "left";
@@ -1093,7 +1107,7 @@
       lastScores.forEach(function (s) {
         var li = document.createElement("li"); if (s.id === myEntryId) li.className = "me";
         var left = document.createElement("span"); left.className = "lb-name"; left.textContent = s.name;
-        var right = document.createElement("span"); right.textContent = s.score + " 分 · 金币" + s.coins + " · 剩" + s.remaining + "s" + (s.perfect ? " · 零掉坑" : "");
+        var right = document.createElement("span"); right.textContent = s.score + " 分 · 金币" + s.coins + " · 降旗" + (s.flagScore || 0) + " · 剩" + s.remaining + "s" + (s.perfect ? " · 零掉坑" : "");
         li.appendChild(left); li.appendChild(right); ol.appendChild(li);
       });
     });

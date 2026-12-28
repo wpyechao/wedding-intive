@@ -220,10 +220,11 @@ const server = http.createServer(async (req, res) => {
       const falls = Math.max(0, Math.min(999, Number(b.falls) || 0));
       const remaining = Math.max(0, Math.min(999, Number(b.remaining) || 0));
       const perfect = b.perfect ? 1 : 0;
+      const flagScore = Math.max(0, Math.min(300, Math.round(Number(b.flagScore) || 0)));
       let score = Number(b.score);
-      if (!Number.isFinite(score)) score = coins * 10 + mushrooms * 50 + remaining * 10 + perfect * 100 - falls * 50;
+      if (!Number.isFinite(score)) score = coins * 10 + mushrooms * 50 + remaining * 10 + perfect * 100 - falls * 50 + flagScore;
       score = Math.max(0, Math.min(999999, Math.round(score)));
-      const entry = { id: crypto.randomUUID(), name, score, coins, mushrooms, falls, remaining, perfect, createdAt: Date.now() };
+      const entry = { id: crypto.randomUUID(), name, score, coins, mushrooms, falls, remaining, perfect, flagScore, createdAt: Date.now() };
       db.scores.push(entry); save();
       return sendJson(res, 201, { entry, scores: sortedScores() });
     }
