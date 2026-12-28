@@ -574,17 +574,16 @@
       .then(function (sig) {
         if (!sig || !sig.appId || !sig.signature) return;
         wx.config({
-          debug: true,
+          debug: false,
           appId: sig.appId,
           timestamp: sig.timestamp,
           nonceStr: sig.nonceStr,
           signature: sig.signature,
           jsApiList: ["updateAppMessageShareData", "updateTimelineShareData"]
         });
-        wx.error(function (res) { alert("wx.config error: " + (res && res.errMsg)); });
         wx.ready(function () {
           var appData = { title: pageTitle, desc: pageDesc, link: shareUrl, imgUrl: shareImg };
-          var tlData = { title: pageTitle, link: shareUrl, imgUrl: shareImg };
+          var tlData = { title: pageTitle + "｜" + (pageDesc.split("——")[0] || ""), link: shareUrl, imgUrl: shareImg };
           if (wx.updateAppMessageShareData) wx.updateAppMessageShareData(appData);
           else if (wx.onMenuShareAppMessage) wx.onMenuShareAppMessage(appData);
           if (wx.updateTimelineShareData) wx.updateTimelineShareData(tlData);
