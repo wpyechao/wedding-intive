@@ -9,126 +9,219 @@
 <meta property="og:title" content="我们结婚啦！欢迎来喝喜酒">
 <meta property="og:description" content="2027年5月2日晚宴 · 桐乡市平家门——双人通关小游戏等你来玩！">
 <meta property="og:image" content="assets/couple-photo.jpg">
-<meta name="theme-color" content="#e7402e">
+<meta name="theme-color" content="#5c94fc">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- ============ 游戏区 ============ -->
-<section id="gameSection" class="game-section">
-  <header class="topbar">
-    <div class="logo">🍄 SUPER WEDDING</div>
-    <div class="top-actions">
-      <button id="musicBtn" class="mini-btn" type="button">🔊 音乐</button>
-    </div>
-  </header>
+<svg class="px-sprite" aria-hidden="true"><defs>
+  <symbol id="i-mushroom" viewBox="0 0 12 12"><path fill="#111111" d="M4 0h4v1h-4zM2 1h2v1h-2zM8 1h2v1h-2zM1 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM1 7h10v1h-10zM3 8h1v1h-1zM8 8h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM3 10h1v1h-1zM8 10h1v1h-1zM3 11h6v1h-6z"/><path fill="#e7402e" d="M4 1h4v1h-4zM2 2h2v1h-2zM6 2h4v1h-4zM2 3h1v1h-1zM6 3h4v1h-4zM1 4h2v1h-2zM5 4h6v1h-6zM1 5h6v1h-6zM9 5h2v1h-2zM1 6h5v1h-5zM9 6h2v1h-2z"/><path fill="#ffffff" d="M4 2h2v1h-2zM3 3h3v1h-3zM3 4h2v1h-2zM7 5h2v1h-2zM6 6h3v1h-3z"/><path fill="#fff6dd" d="M4 8h4v1h-4zM4 9h1v1h-1zM6 9h2v1h-2zM4 10h4v1h-4z"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 12 12"><path fill="#111111" d="M4 0h4v1h-4zM2 1h2v1h-2zM8 1h2v1h-2zM1 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM2 10h2v1h-2zM8 10h2v1h-2zM4 11h4v1h-4z"/><path fill="#f8b800" d="M4 1h4v1h-4zM2 2h8v1h-8zM2 3h1v1h-1zM5 3h2v1h-2zM9 3h1v1h-1zM1 4h2v1h-2zM5 4h2v1h-2zM9 4h2v1h-2zM1 5h1v1h-1zM4 5h4v1h-4zM10 5h1v1h-1zM1 6h1v1h-1zM4 6h4v1h-4zM10 6h1v1h-1zM1 7h2v1h-2zM4 7h7v1h-7zM2 8h1v1h-1zM5 8h2v1h-2zM9 8h1v1h-1zM2 9h2v1h-2zM8 9h2v1h-2zM4 10h4v1h-4z"/><path fill="#ffd23e" d="M3 3h2v1h-2zM7 3h2v1h-2zM3 4h2v1h-2zM7 4h2v1h-2zM2 5h2v1h-2zM8 5h2v1h-2zM2 6h2v1h-2zM8 6h2v1h-2zM3 7h1v1h-1zM3 8h2v1h-2zM7 8h2v1h-2zM4 9h4v1h-4z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 12 12"><path fill="#111111" d="M5 0h2v1h-2zM4 1h1v1h-1zM7 1h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM1 3h4v1h-4zM8 3h4v1h-4zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM1 6h1v1h-1zM10 6h1v1h-1zM2 7h1v1h-1zM9 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM9 8h1v1h-1zM1 9h1v1h-1zM4 9h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM1 10h3v1h-3zM7 10h3v1h-3z"/><path fill="#f8b800" d="M5 1h2v1h-2zM5 2h2v1h-2zM5 3h3v1h-3zM1 4h10v1h-10zM1 5h4v1h-4zM7 5h4v1h-4zM2 6h8v1h-8zM3 7h6v1h-6zM3 8h2v1h-2zM6 8h3v1h-3zM2 9h2v1h-2zM7 9h2v1h-2z"/><path fill="#ffd23e" d="M5 5h2v1h-2z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 12 12"><path fill="#111111" d="M3 0h6v1h-6zM2 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM5 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM5 6h3v1h-3zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM2 9h1v1h-1zM9 9h1v1h-1zM3 10h6v1h-6z"/><path fill="#f8b800" d="M3 1h6v1h-6zM2 2h1v1h-1zM9 2h1v1h-1zM1 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM10 7h1v1h-1zM2 8h1v1h-1zM9 8h1v1h-1zM3 9h6v1h-6z"/><path fill="#ffffff" d="M3 2h6v1h-6zM2 3h3v1h-3zM6 3h4v1h-4zM2 4h3v1h-3zM6 4h4v1h-4zM2 5h3v1h-3zM6 5h4v1h-4zM2 6h3v1h-3zM8 6h2v1h-2zM2 7h8v1h-8zM3 8h6v1h-6z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 12 12"><path fill="#111111" d="M2 1h3v1h-3zM7 1h3v1h-3zM1 2h1v1h-1zM5 2h2v1h-2zM10 2h1v1h-1zM0 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM1 6h1v1h-1zM10 6h1v1h-1zM2 7h1v1h-1zM9 7h1v1h-1zM3 8h1v1h-1zM8 8h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM5 10h2v1h-2z"/><path fill="#ff5d8f" d="M2 2h3v1h-3zM7 2h3v1h-3zM1 3h1v1h-1zM4 3h4v1h-4zM10 3h1v1h-1zM1 4h1v1h-1zM5 4h2v1h-2zM10 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM2 6h1v1h-1zM9 6h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM5 9h2v1h-2z"/><path fill="#ff8fab" d="M2 3h2v1h-2zM8 3h2v1h-2zM2 4h3v1h-3zM7 5h3v1h-3zM2 5h8v1h-8zM3 6h6v1h-6zM4 7h4v1h-4zM5 8h2v1h-2z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 12 12"><path fill="#111111" d="M2 0h1v1h-1zM9 0h1v1h-1zM1 1h10v1h-10zM1 2h1v1h-1zM10 2h1v1h-1zM0 3h12v1h-12zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM2 5h2v1h-2zM5 5h2v1h-2zM8 5h2v1h-2zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM2 7h2v1h-2zM5 7h2v1h-2zM8 7h2v1h-2zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM2 9h2v1h-2zM5 9h2v1h-2zM8 9h2v1h-2zM11 9h1v1h-1zM0 10h1v1h-1zM11 10h1v1h-1zM0 11h12v1h-12z"/><path fill="#e7402e" d="M2 2h8v1h-8z"/><path fill="#ffffff" d="M1 4h10v1h-10zM1 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM10 5h1v1h-1zM1 6h10v1h-10zM1 7h1v1h-1zM4 7h1v1h-1zM7 7h1v1h-1zM10 7h1v1h-1zM1 8h10v1h-10zM1 9h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM1 10h10v1h-10z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 12 12"><path fill="#111111" d="M3 0h6v1h-6zM2 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM5 3h2v1h-2zM10 3h1v1h-1zM1 4h1v1h-1zM5 4h2v1h-2zM10 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM2 6h1v1h-1zM9 6h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM5 10h2v1h-2z"/><path fill="#e7402e" d="M3 1h6v1h-6zM2 2h2v1h-2zM8 2h2v1h-2zM2 3h2v1h-2zM8 3h2v1h-2zM2 4h2v1h-2zM8 4h2v1h-2zM2 5h2v1h-2zM8 5h2v1h-2zM3 6h6v1h-6zM4 7h4v1h-4zM5 8h2v1h-2zM5 9h2v1h-2z"/><path fill="#ffffff" d="M4 2h4v1h-4zM4 3h1v1h-1zM7 3h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM4 5h4v1h-4z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 12 12"><path fill="#111111" d="M1 1h10v1h-10zM1 2h1v1h-1zM5 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM5 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM5 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM5 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM5 8h1v1h-1zM10 8h1v1h-1zM1 9h10v1h-10z"/><path fill="#2fae4e" d="M2 2h3v1h-3zM8 2h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM2 4h3v1h-3zM8 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM8 5h1v1h-1zM2 6h3v1h-3zM8 6h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM8 7h1v1h-1zM2 8h3v1h-3zM8 8h1v1h-1z"/><path fill="#ffffff" d="M6 2h2v1h-2zM3 3h1v1h-1zM6 3h2v1h-2zM6 4h2v1h-2zM3 5h1v1h-1zM6 5h2v1h-2zM6 6h2v1h-2zM3 7h1v1h-1zM6 7h2v1h-2zM6 8h2v1h-2z"/><path fill="#5c94fc" d="M9 2h1v1h-1zM9 3h1v1h-1zM9 4h1v1h-1zM9 5h1v1h-1zM9 6h1v1h-1zM9 7h1v1h-1zM9 8h1v1h-1z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 12 12"><path fill="#111111" d="M3 0h7v1h-7zM3 1h1v1h-1zM9 1h1v1h-1zM3 2h1v1h-1zM9 2h1v1h-1zM1 3h7v1h-7zM9 3h1v1h-1zM1 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM1 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM1 6h1v1h-1zM6 6h5v1h-5zM1 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM1 10h10v1h-10z"/><path fill="#ffffff" d="M4 1h5v1h-5zM4 2h3v1h-3zM8 2h1v1h-1zM8 3h1v1h-1zM2 4h4v1h-4zM7 4h2v1h-2zM2 5h1v1h-1zM5 5h1v1h-1zM7 5h2v1h-2zM2 6h1v1h-1zM5 6h1v1h-1zM2 7h8v1h-8zM2 8h1v1h-1zM9 8h1v1h-1zM2 9h8v1h-8z"/><path fill="#fff6dd" d="M7 2h1v1h-1zM3 5h2v1h-2zM3 6h2v1h-2zM3 8h6v1h-6z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 12 12"><path fill="#111111" d="M1 1h10v1h-10zM0 2h1v1h-1zM11 2h1v1h-1zM0 3h1v1h-1zM2 3h2v1h-2zM8 3h2v1h-2zM11 3h1v1h-1zM0 4h1v1h-1zM3 4h2v1h-2zM7 4h2v1h-2zM11 4h1v1h-1zM0 5h1v1h-1zM4 5h4v1h-4zM11 5h1v1h-1zM0 6h1v1h-1zM5 6h2v1h-2zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM1 9h10v1h-10z"/><path fill="#ff8fab" d="M1 2h10v1h-10zM1 3h1v1h-1zM4 3h4v1h-4zM10 3h1v1h-1zM1 4h2v1h-2zM5 4h2v1h-2zM9 4h2v1h-2zM1 5h3v1h-3zM8 5h3v1h-3zM1 6h4v1h-4zM7 6h4v1h-4zM1 7h10v1h-10zM1 8h10v1h-10z"/></symbol>
+  <symbol id="i-gamepad" viewBox="0 0 12 12"><path fill="#111111" d="M1 1h10v1h-10zM0 2h1v1h-1zM11 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM4 3h2v1h-2zM11 3h1v1h-1zM0 4h3v1h-3zM4 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM2 6h3v1h-3zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM2 9h8v1h-8z"/><path fill="#e7402e" d="M1 2h10v1h-10zM1 3h1v1h-1zM6 3h5v1h-5zM5 4h3v1h-3zM9 4h2v1h-2zM1 5h1v1h-1zM5 5h3v1h-3zM10 5h1v1h-1zM1 6h1v1h-1zM5 6h3v1h-3zM9 6h2v1h-2zM1 7h10v1h-10zM2 8h8v1h-8z"/><path fill="#ffffff" d="M3 3h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1z"/><path fill="#f8b800" d="M8 4h1v1h-1zM8 5h1v1h-1zM8 6h1v1h-1z"/><path fill="#ffd23e" d="M9 5h1v1h-1z"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 12 12"><path fill="#111111" d="M5 0h1v1h-1zM4 1h2v1h-2zM8 1h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM9 2h1v1h-1zM0 3h3v1h-3zM5 3h1v1h-1zM7 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM10 6h1v1h-1zM0 7h3v1h-3zM5 7h1v1h-1zM7 7h1v1h-1zM10 7h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM9 8h1v1h-1zM4 9h2v1h-2zM8 9h1v1h-1zM5 10h1v1h-1z"/><path fill="#ffffff" d="M4 2h1v1h-1zM3 3h2v1h-2zM1 4h4v1h-4zM1 5h4v1h-4zM1 6h4v1h-4zM3 7h2v1h-2zM4 8h1v1h-1z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 12 12"><path fill="#111111" d="M4 0h4v1h-4zM3 1h1v1h-1zM8 1h1v1h-1zM3 2h1v1h-1zM8 2h1v1h-1zM3 3h1v1h-1zM8 3h1v1h-1zM2 4h8v1h-8zM2 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM5 6h2v1h-2zM9 6h1v1h-1zM2 7h1v1h-1zM5 7h2v1h-2zM9 7h1v1h-1zM2 8h1v1h-1zM9 8h1v1h-1zM2 9h8v1h-8z"/><path fill="#ffffff" d="M4 1h4v1h-4zM4 2h1v1h-1zM7 2h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1z"/><path fill="#f8b800" d="M3 5h6v1h-6zM3 6h2v1h-2zM7 6h2v1h-2zM3 7h2v1h-2zM7 7h2v1h-2zM3 8h6v1h-6z"/></symbol>
+  <symbol id="i-ghost" viewBox="0 0 12 12"><path fill="#111111" d="M4 0h4v1h-4zM2 1h2v1h-2zM8 1h2v1h-2zM1 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM3 3h2v1h-2zM7 3h2v1h-2zM11 3h1v1h-1zM0 4h1v1h-1zM3 4h2v1h-2zM7 4h2v1h-2zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM3 9h2v1h-2zM7 9h2v1h-2zM11 9h1v1h-1zM0 10h3v1h-3zM5 10h2v1h-2zM9 10h3v1h-3z"/><path fill="#ffffff" d="M4 1h4v1h-4zM2 2h8v1h-8zM1 3h2v1h-2zM5 3h2v1h-2zM9 3h2v1h-2zM1 4h2v1h-2zM5 4h2v1h-2zM9 4h2v1h-2zM1 5h10v1h-10zM1 6h10v1h-10zM1 7h10v1h-10zM1 8h10v1h-10zM1 9h2v1h-2zM5 9h2v1h-2zM9 9h2v1h-2z"/></symbol>
+  <symbol id="i-groom" viewBox="0 0 12 14"><path fill="#e7402e" d="M3 0h6v1h-6zM2 1h10v1h-10zM4 7h1v1h-1zM7 7h1v1h-1z"/><path fill="#6b3a12" d="M1 2h4v1h-4zM1 3h1v1h-1zM1 13h4v1h-4zM9 13h3v1h-3z"/><path fill="#ffcf9e" d="M5 2h6v1h-6zM2 3h1v1h-1zM4 3h4v1h-4zM9 3h2v1h-2zM1 4h10v1h-10zM0 7h2v1h-2zM10 7h2v1h-2zM0 8h2v1h-2z"/><path fill="#222222" d="M3 3h1v1h-1zM8 3h1v1h-1zM2 5h8v1h-8zM5 7h2v1h-2z"/><path fill="#ffffff" d="M1 6h11v1h-11zM2 7h2v1h-2zM8 7h2v1h-2zM3 8h6v1h-6z"/><path fill="#2456d6" d="M3 9h6v1h-6zM2 10h8v1h-8zM2 11h3v1h-3zM7 11h3v1h-3zM2 12h3v1h-3zM8 12h3v1h-3z"/></symbol>
+  <symbol id="i-bride" viewBox="0 0 12 15"><path fill="#ffd23e" d="M2 0h1v1h-1zM5 0h2v1h-2zM9 0h1v1h-1zM1 1h10v1h-10zM1 2h1v1h-1zM10 2h1v1h-1z"/><path fill="#ffcf9e" d="M2 2h8v1h-8zM1 3h2v1h-2zM4 3h4v1h-4zM9 3h1v1h-1zM1 4h8v1h-8zM2 5h6v1h-6z"/><path fill="#dff3ff" d="M11 2h1v1h-1zM11 3h1v1h-1zM11 4h1v1h-1zM11 5h1v1h-1z"/><path fill="#222222" d="M3 3h1v1h-1zM8 3h1v1h-1z"/><path fill="#ff8fab" d="M1 6h8v1h-8zM0 7h3v1h-3zM4 7h2v1h-2zM7 7h1v1h-1zM9 7h1v1h-1zM0 8h10v1h-10zM11 8h1v1h-1zM0 9h12v1h-12zM0 10h12v1h-12zM0 11h1v1h-1zM2 11h6v1h-6zM9 11h3v1h-3zM0 12h12v1h-12zM0 13h2v1h-2zM3 13h6v1h-6zM10 13h2v1h-2zM0 14h1v1h-1zM4 14h4v1h-4zM11 14h1v1h-1z"/><path fill="#2fae4e" d="M11 6h1v1h-1zM10 7h1v1h-1z"/><path fill="#ffffff" d="M3 7h1v1h-1zM6 7h1v1h-1z"/><path fill="#ff5d8f" d="M8 7h1v1h-1zM10 8h1v1h-1zM1 11h1v1h-1zM8 11h1v1h-1z"/><path fill="#e7402e" d="M11 7h1v1h-1z"/></symbol>
+</defs></svg>
 
-  <div class="hud" aria-label="分数">
-    <span>🪙 <b id="hudCoins">0</b></span>
-    <span>🍄 <b id="hudMush">0</b></span>
-    <span>⭐ <b id="hudScore">0</b></span>
-    <span>⏱ <b id="hudTime">40</b>s</span>
-  </div>
+<div class="page">
 
-  <div id="stageWrap" class="stage-wrap">
-    <canvas id="gameCanvas" width="420" height="640" aria-label="双人通关小游戏"></canvas>
-  </div>
-
-  <div id="coverOverlay" class="overlay">
-    <div class="overlay-card">
-      <div class="overlay-emoji">🍄👑</div>
-      <h1 id="coverTitle">婚礼大冒险开始啦！</h1>
-      <p id="coverText">双人自动往前跑，任意时刻点一下就跳！吃金币蘑菇、顶问号砖！</p>
-      <p>水管只挡路不会死，掉坑点一下原地重来！终点冲上斜坡：跳上旗杆顶或走到旗杆都能降旗，进城堡升旗放烟花！</p>
-      <div class="overlay-btns">
-        <button id="startBtn" class="big-btn primary" type="button">▶ 点击开始</button>
-        <button id="skipBtn" class="big-btn" type="button">📩 查看请柬</button>
+  <!-- ============ 游戏区 ============ -->
+  <section id="gameSection" class="game-section" aria-label="双人通关小游戏">
+    <header class="topbar">
+      <div class="logo">
+        <svg class="px-icon logo-mush" aria-hidden="true"><use href="#i-mushroom"></use></svg>
+        <span class="logo-word">SUPER WEDDING</span>
+        <span class="logo-date">2027.05.02</span>
       </div>
-      <p id="clearedHint" class="hint" hidden>🎉 你已经通关过啦，再来一次刷新纪录，或者直接看请柬！</p>
+      <button id="musicBtn" class="icon-btn" type="button" aria-label="音乐开关" aria-pressed="true" title="音乐开关">
+        <svg class="px-icon" aria-hidden="true"><use href="#i-speaker"></use></svg>
+      </button>
+    </header>
+
+    <div class="hud" aria-label="游戏状态">
+      <span class="hud-item" title="金币"><svg class="px-icon" aria-hidden="true"><use href="#i-coin"></use></svg><b id="hudCoins">0</b></span>
+      <span class="hud-item" title="蘑菇"><svg class="px-icon" aria-hidden="true"><use href="#i-mushroom"></use></svg><b id="hudMush">0</b></span>
+      <span class="hud-item" title="得分"><svg class="px-icon" aria-hidden="true"><use href="#i-star"></use></svg><b id="hudScore">0</b></span>
+      <span class="hud-item" title="剩余时间"><svg class="px-icon" aria-hidden="true"><use href="#i-clock"></use></svg><b id="hudTime">40</b><span class="hud-unit">s</span></span>
     </div>
-  </div>
 
-  <div id="fallOverlay" class="overlay" hidden>
-    <div class="overlay-card small">
-      <div class="overlay-emoji">🕳️😵</div>
-      <h2 id="fallTitle">哎呀，掉坑啦！</h2>
-      <p>没关系，原地重来，看准坑边再点跳哦</p>
-      <button id="retryBtn" class="big-btn primary" type="button">👆 点我继续</button>
-    </div>
-  </div>
-
-  <p class="tap-hint">👆 任意时刻点一下就跳 · 空格也可以 · 固定高度距离 · 终点冲坡跳旗杆进城堡</p>
-</section>
-
-<!-- ============ 结算 / 排行榜 ============ -->
-<section id="scoreSection" class="section" hidden>
-  <h2>🏆 通关结算</h2>
-  <p class="section-sub">金币×10 + 蘑菇×50 + 剩余秒×10 + 零掉坑×100 − 每次掉坑×50</p>
-  <div class="score-box">
-    <div>🪙 金币 <b id="finalCoins">0</b></div>
-    <div>🍄 蘑菇 <b id="finalMush">0</b></div>
-    <div>🕳️ 掉坑 <b id="finalFalls">0</b></div>
-    <div class="score-total">⭐ 总分 <b id="finalScore">0</b></div>
-  </div>
-  <form id="scoreForm" class="inline-form">
-    <input id="scoreName" type="text" maxlength="16" placeholder="输入你的大名上榜（如：张三）" autocomplete="name">
-    <button class="big-btn primary" type="submit">🚀 上排行榜</button>
-  </form>
-  <p id="scoreMsg" class="msg" role="status"></p>
-  <ol id="leaderboard" class="leaderboard"></ol>
-</section>
-
-<!-- ============ 请柬 ============ -->
-<main id="inviteSection" class="invite">
-  <div class="danmaku-stage" id="danmakuStage" aria-hidden="true"></div>
-  <h1 class="invite-title">我们结婚啦！</h1>
-  <p class="invite-narrator">—— 勇士，你的婚礼任务已刷新 ——</p>
-  <p class="names"><span id="groomName">新郎名字</span> <span class="heart">♥</span> <span id="brideName">新娘名字</span></p>
-  <p class="invite-copy" id="inviteCopy">欢迎来喝喜酒！</p>
-
-  <figure class="photo-frame" id="photoFrame">
-    <img id="couplePhoto" src="assets/couple-photo.svg" alt="新人真实照片（待填）">
-    <figcaption id="photoPlaceholder">📸 真实照片待填<br><small>把照片放到 public/assets/couple-photo.jpg 即可</small></figcaption>
-  </figure>
-
-  <div class="info-card">
-    <div class="info-row"><span>📅 日期</span><b id="dateText">2027 年 5 月 2 日 星期日 · 晚宴</b></div>
-    <div class="info-row"><span>⏰ 时间</span><b id="startTimeText">开席时间待填</b></div>
-    <div class="info-row"><span>📍 地点</span><b id="venueText">桐乡市平家门 · 乡下宴席</b></div>
-    <div class="info-row"><span>📌 地址</span><b id="addressText">浙江省嘉兴市桐乡市平家门</b></div>
-  </div>
-
-  <div class="invite-btns">
-    <a id="navAmap" class="big-btn primary link-btn" target="_blank" rel="noopener">🧭 高德导航</a>
-    <a id="navBaidu" class="big-btn link-btn" target="_blank" rel="noopener">🧭 百度地图</a>
-    <button id="copyAddrBtn" class="big-btn" type="button">📋 复制地址</button>
-    <button id="shareBtn" class="big-btn" type="button">💌 分享给朋友</button>
-    <button id="replayBtn" class="big-btn" type="button">🎮 再来一次</button>
-  </div>
-  <p id="inviteMsg" class="msg" role="status"></p>
-
-  <section class="bless-box">
-    <h2>💬 祝福弹幕墙</h2>
-    <p class="section-sub">点一句快捷祝福，或者自己写一句，你的话会飘过全场！昵称可不填。</p>
-    <div class="quick-phrases" id="quickPhrases"></div>
-    <form id="danmakuForm" class="danmaku-form">
-      <input id="danmakuName" type="text" maxlength="16" placeholder="昵称（可空，默认匿名亲友）">
-      <div class="danmaku-send-row">
-        <input id="danmakuText" type="text" maxlength="30" placeholder="写下你的祝福（最多30字）">
-        <span id="danmakuCount">0/30</span>
-        <button class="big-btn primary" type="submit">🚀 发射弹幕</button>
+    <div id="stageBox" class="stage-box">
+      <div id="stageWrap" class="stage-wrap">
+        <canvas id="gameCanvas" width="420" height="640" aria-label="双人通关小游戏"></canvas>
       </div>
-    </form>
-    <p id="danmakuMsg" class="msg" role="status"></p>
-    <div class="admin-row">
-      <input id="adminToken" type="password" placeholder="管理员口令（删弹幕用）">
-      <button id="adminToggleBtn" class="mini-btn" type="button">🔐 进入管理</button>
+
+      <div id="coverOverlay" class="overlay">
+        <div class="overlay-card cover-card" role="dialog" aria-modal="false" aria-labelledby="coverTitle">
+          <div class="cover-cast" aria-hidden="true">
+            <svg class="px-icon cast-mush"><use href="#i-mushroom"></use></svg>
+            <svg class="px-icon cast-groom"><use href="#i-groom"></use></svg>
+            <svg class="px-icon cast-heart"><use href="#i-heart"></use></svg>
+            <svg class="px-icon cast-bride"><use href="#i-bride"></use></svg>
+          </div>
+          <h1 id="coverTitle" class="cover-title">超级婚礼大冒险</h1>
+          <p id="coverText" class="cover-copy">任意时刻点一下就能跳。<br>吃金币、顶砖块，终点升旗进城堡。</p>
+          <div class="overlay-btns">
+            <button id="startBtn" class="big-btn primary" type="button">点击开始</button>
+            <button id="skipBtn" class="big-btn" type="button">查看请柬</button>
+          </div>
+          <p id="clearedHint" class="hint" hidden>你已通关过，再来一次刷新纪录，或直接看请柬。</p>
+          <p class="cover-foot">点屏 / 空格 · 跳跃</p>
+        </div>
+      </div>
+
+      <div id="fallOverlay" class="overlay" hidden>
+        <div class="overlay-card fall-card" role="dialog" aria-modal="false" aria-labelledby="fallTitle">
+          <svg class="px-icon fall-ghost" aria-hidden="true"><use href="#i-ghost"></use></svg>
+          <h2 id="fallTitle">哎呀，掉坑啦！</h2>
+          <p class="cover-copy">原地重来，看准坑边再点跳。</p>
+          <button id="retryBtn" class="big-btn primary" type="button">点我继续</button>
+        </div>
+      </div>
     </div>
-    <ul id="danmakuList" class="danmaku-list"></ul>
+
+    <p class="tap-hint">任意时刻点屏跳跃 · 空格也可以 · 终点冲坡升旗</p>
+    <div class="ground-decor" aria-hidden="true"></div>
   </section>
 
-  <p class="footer-note">🍄 2027 · 桐乡市平家门 —— 我们不见不散！🍄</p>
-</main>
+  <!-- ============ 通关结算 / 排行榜 ============ -->
+  <section id="scoreSection" class="section score-section" hidden aria-labelledby="scoreTitle">
+    <div class="panel-bar">
+      <h2 id="scoreTitle">通关结算</h2>
+      <span>STAGE CLEAR</span>
+    </div>
+    <div class="section-inner">
+      <p class="section-sub">金币×10 + 蘑菇×50 + 剩余秒×10<br>零掉坑×100 − 每次掉坑×50</p>
+      <div class="score-box">
+        <div class="score-cell"><svg class="px-icon" aria-hidden="true"><use href="#i-coin"></use></svg><span>金币</span><b id="finalCoins">0</b></div>
+        <div class="score-cell"><svg class="px-icon" aria-hidden="true"><use href="#i-mushroom"></use></svg><span>蘑菇</span><b id="finalMush">0</b></div>
+        <div class="score-cell"><svg class="px-icon" aria-hidden="true"><use href="#i-ghost"></use></svg><span>掉坑</span><b id="finalFalls">0</b></div>
+        <div class="score-cell score-total"><svg class="px-icon" aria-hidden="true"><use href="#i-star"></use></svg><span>总分</span><b id="finalScore">0</b></div>
+      </div>
+      <form id="scoreForm" class="inline-form">
+        <label class="sr-only" for="scoreName">上榜昵称</label>
+        <input id="scoreName" type="text" maxlength="16" placeholder="留个名字上榜（可空）" autocomplete="name">
+        <button class="big-btn primary" type="submit">上排行榜</button>
+      </form>
+      <p id="scoreMsg" class="msg" role="status"></p>
+      <ol id="leaderboard" class="leaderboard" aria-label="通关排行榜"></ol>
+    </div>
+  </section>
+
+  <!-- ============ 婚礼请柬 ============ -->
+  <main id="inviteSection" class="invite" aria-labelledby="inviteTitle">
+    <div class="danmaku-stage" id="danmakuStage" aria-hidden="true"></div>
+
+    <div class="pass-bar">
+      <span class="pass-en">COURSE CLEAR!</span>
+      <span class="pass-cn">婚礼请柬已解锁</span>
+      <svg class="px-icon" aria-hidden="true"><use href="#i-star"></use></svg>
+    </div>
+
+    <div class="invite-inner">
+      <header class="invite-hero">
+        <div class="crest" aria-hidden="true">
+          <svg class="px-icon crest-groom"><use href="#i-groom"></use></svg>
+          <svg class="px-icon crest-heart"><use href="#i-heart"></use></svg>
+          <svg class="px-icon crest-bride"><use href="#i-bride"></use></svg>
+        </div>
+        <h1 id="inviteTitle" class="invite-title">我们结婚啦！</h1>
+        <p class="names"><span id="groomName">新郎名字</span><span class="heart" aria-hidden="true"><svg class="px-icon"><use href="#i-heart"></use></svg></span><span id="brideName">新娘名字</span></p>
+        <p class="invite-copy" id="inviteCopy">欢迎来喝喜酒！</p>
+      </header>
+
+      <figure class="photo-frame" id="photoFrame">
+        <div class="photo-mat">
+          <img id="couplePhoto" src="assets/couple-photo.svg" alt="新人合照">
+          <figcaption id="photoPlaceholder">相片冲洗中<br><small>把合照放到 public/assets/couple-photo.jpg</small></figcaption>
+        </div>
+      </figure>
+
+      <section class="intel-board" aria-labelledby="intelTitle">
+        <div class="panel-bar">
+          <h2 id="intelTitle">关卡情报</h2>
+          <span>STAGE INFO</span>
+        </div>
+        <dl class="intel-list">
+          <div class="intel-row">
+            <span class="intel-icon" aria-hidden="true"><svg class="px-icon"><use href="#i-calendar"></use></svg></span>
+            <div class="intel-text"><dt>婚期</dt><dd id="dateText">2027 年 5 月 2 日 · 星期日 · 晚宴</dd></div>
+          </div>
+          <div class="intel-row">
+            <span class="intel-icon" aria-hidden="true"><svg class="px-icon"><use href="#i-clock"></use></svg></span>
+            <div class="intel-text"><dt>开席</dt><dd id="startTimeText">开席时间待填</dd></div>
+          </div>
+          <div class="intel-row">
+            <span class="intel-icon" aria-hidden="true"><svg class="px-icon"><use href="#i-pin"></use></svg></span>
+            <div class="intel-text"><dt>地点</dt><dd id="venueText">桐乡市平家门 · 乡下宴席</dd></div>
+          </div>
+          <div class="intel-row">
+            <span class="intel-icon" aria-hidden="true"><svg class="px-icon"><use href="#i-map"></use></svg></span>
+            <div class="intel-text"><dt>地址</dt><dd id="addressText">浙江省嘉兴市桐乡市平家门（具体宴席地址待填）</dd></div>
+          </div>
+        </dl>
+      </section>
+
+      <div class="invite-actions">
+        <div class="action-main">
+          <a id="navAmap" class="big-btn primary link-btn" href="https://uri.amap.com/" target="_blank" rel="noopener"><svg class="px-icon" aria-hidden="true"><use href="#i-map"></use></svg>高德导航</a>
+          <a id="navBaidu" class="big-btn link-btn" href="https://map.baidu.com/" target="_blank" rel="noopener"><svg class="px-icon" aria-hidden="true"><use href="#i-map"></use></svg>百度地图</a>
+        </div>
+        <div class="action-sub">
+          <button id="copyAddrBtn" class="big-btn" type="button"><svg class="px-icon" aria-hidden="true"><use href="#i-copy"></use></svg>复制地址</button>
+          <button id="shareBtn" class="big-btn" type="button"><svg class="px-icon" aria-hidden="true"><use href="#i-mail"></use></svg>分享给朋友</button>
+          <button id="replayBtn" class="big-btn" type="button"><svg class="px-icon" aria-hidden="true"><use href="#i-gamepad"></use></svg>再来一次</button>
+        </div>
+      </div>
+      <p id="inviteMsg" class="msg" role="status"></p>
+
+      <section class="bless-box" aria-labelledby="blessTitle">
+        <div class="panel-bar">
+          <h2 id="blessTitle">观众席应援台</h2>
+          <span>CHEER!</span>
+        </div>
+        <div class="bless-inner">
+          <p class="section-sub">点一句快捷祝福，或自己写一句。发出后会飘过全场，昵称可留空。</p>
+          <div class="quick-phrases" id="quickPhrases"></div>
+          <form id="danmakuForm" class="danmaku-form">
+            <label class="sr-only" for="danmakuName">昵称</label>
+            <input id="danmakuName" type="text" maxlength="16" placeholder="昵称（可留空）" autocomplete="nickname">
+            <div class="danmaku-send-row">
+              <label class="sr-only" for="danmakuText">祝福内容</label>
+              <input id="danmakuText" type="text" maxlength="30" placeholder="写一句祝福…">
+              <span id="danmakuCount">0/30</span>
+              <button class="big-btn primary send-btn" type="submit">发射</button>
+            </div>
+          </form>
+          <p id="danmakuMsg" class="msg" role="status"></p>
+          <ul id="danmakuList" class="danmaku-list" aria-label="祝福留言"></ul>
+        </div>
+      </section>
+
+      <details class="admin-box">
+        <summary><svg class="px-icon" aria-hidden="true"><use href="#i-lock"></use></svg><span>管理入口</span></summary>
+        <div class="admin-row">
+          <label class="sr-only" for="adminToken">管理员口令</label>
+          <input id="adminToken" type="password" placeholder="管理员口令（删弹幕用）" autocomplete="off">
+          <button id="adminToggleBtn" class="big-btn" type="button">开启管理</button>
+        </div>
+      </details>
+
+      <p class="footer-note"><svg class="px-icon" aria-hidden="true"><use href="#i-heart"></use></svg>2027.05.02 · 桐乡市平家门 · 不见不散<svg class="px-icon" aria-hidden="true"><use href="#i-heart"></use></svg></p>
+    </div>
+  </main>
+
+</div>
 
 <script src="config.js"></script>
 <script src="game.js"></script>

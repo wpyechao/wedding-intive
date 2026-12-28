@@ -186,7 +186,8 @@
   var el = function (id) { return document.getElementById(id); };
   var hudCoins = el("hudCoins"), hudMush = el("hudMush"), hudScore = el("hudScore"), hudTime = el("hudTime");
   var coverOverlay = el("coverOverlay"), fallOverlay = el("fallOverlay");
-  el("musicBtn").addEventListener("click", function () { musicOn = !musicOn; el("musicBtn").textContent = musicOn ? "🔊 音乐" : "🔇 静音"; if (musicOn) { initAudio(); setBgm(); } else stopBgm(); });
+  var musicBtn = el("musicBtn");
+  musicBtn.addEventListener("click", function () { musicOn = !musicOn; musicBtn.classList.toggle("is-muted", !musicOn); musicBtn.setAttribute("aria-pressed", musicOn ? "true" : "false"); if (musicOn) { initAudio(); setBgm(); } else stopBgm(); });
   function counts() { var c = 0, m = 0; coins.forEach(function (k) { if (k.got) c++; }); mushrooms.forEach(function (k) { if (k.got) m++; }); return { coins: c + state.bonusCoins, mushrooms: m }; }
   function remainingNow() { if (!state.startAt) return PAR_TIME; return Math.max(0, Math.round(PAR_TIME - state.elapsed)); }
   function liveScore() { var c = counts(); return Math.max(0, c.coins * 10 + c.mushrooms * 50 + remainingNow() * 10 + (state.falls === 0 ? 100 : 0) - state.falls * 50); }
@@ -501,7 +502,7 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) resumeAudio(); });
   if (window.WeixinJSBridge) resumeAudio();
   if (clearedBefore) {
-    el("startBtn").textContent = "🎮 再来一次";
+    el("startBtn").textContent = "再来一次";
     el("clearedHint").hidden = false;
     setTimeout(function () { el("inviteSection").scrollIntoView(); }, 150);
   }
@@ -510,7 +511,7 @@
   setText("groomName", W.groomName);
   setText("brideName", W.brideName);
   setText("inviteCopy", W.inviteCopy);
-  setText("dateText", [W.dateText, W.weekText, W.sessionText].filter(Boolean).join(" · "));
+  setText("dateText", [W.dateText, [W.weekText, W.sessionText].filter(Boolean).join(" · ")].filter(Boolean).join("\n"));
   setText("startTimeText", W.startTimeText);
   setText("venueText", W.venueText);
   setText("addressText", W.addressText);
@@ -531,14 +532,14 @@
   function fallbackCopy(txt) { var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); }
   el("copyAddrBtn").addEventListener("click", function () {
     var txt = (W.addressText || "") + " " + (W.dateText || "");
-    function done() { inviteMsg("✅ 地址已复制，快去导航吧！"); }
+    function done() { inviteMsg("地址已复制，快去导航吧！"); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt); done(); });
     else { fallbackCopy(txt); done(); }
   });
   el("shareBtn").addEventListener("click", function () {
     var data = { title: W.shareTitle || "我们结婚啦！", text: W.shareDesc || "", url: location.href };
-    if (navigator.share) navigator.share(data).then(function () { inviteMsg("💌 分享成功，谢谢！"); }, function () {});
-    else { fallbackCopy(location.href); inviteMsg("✅ 链接已复制！微信里请点右上角「···」分享到朋友圈/好友"); }
+    if (navigator.share) navigator.share(data).then(function () { inviteMsg("分享成功，谢谢！"); }, function () {});
+    else { fallbackCopy(location.href); inviteMsg("链接已复制！微信里请点右上角「···」分享到朋友圈/好友"); }
   });
   el("replayBtn").addEventListener("click", function () { el("gameSection").scrollIntoView({ behavior: "smooth" }); setTimeout(startGame, 350); });
   var dmList = [], myEntryId = localStorage.getItem("weddingEntryId") || "";
@@ -547,11 +548,11 @@
   function fmtTime(ts) { var d = new Date(ts); function p(n) { return (n < 10 ? "0" : "") + n; } return p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
   function renderLeaderboard(scores) {
     var ol = el("leaderboard"); ol.innerHTML = "";
-    if (!scores.length) { ol.innerHTML = "<li><span class='lb-name'>还没有人上榜，快来拿第一！🏆</span></li>"; return; }
+    if (!scores.length) { ol.innerHTML = "<li class='empty'><span class='lb-name'>还没有人上榜，快来拿第一！</span></li>"; return; }
     scores.forEach(function (s) {
       var li = document.createElement("li"); if (s.id === myEntryId) li.className = "me";
       var left = document.createElement("span"); left.className = "lb-name"; left.textContent = s.name;
-      var right = document.createElement("span"); right.textContent = "⭐" + s.score + " · 🪙" + s.coins + " · 剩" + s.remaining + "s" + (s.perfect ? " · 零掉坑👑" : "");
+      var right = document.createElement("span"); right.textContent = s.score + " 分 · 金币" + s.coins + " · 剩" + s.remaining + "s" + (s.perfect ? " · 零掉坑" : "");
       li.appendChild(left); li.appendChild(right); ol.appendChild(li);
     });
   }
@@ -587,58 +588,58 @@
   setInterval(function () { var r = el("inviteSection").getBoundingClientRect(); if (r.top < window.innerHeight && r.bottom > 0 && dmList.length && Math.random() < 0.6) spawnFlyDanmaku(dmList[Math.floor(Math.random() * dmList.length)]); }, 2000);
   el("scoreForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    if (!finalResult) { el("scoreMsg").textContent = "先通关一次，再上榜哦！🎮"; return; }
+    if (!finalResult) { el("scoreMsg").textContent = "先通关一次，再上榜哦！"; return; }
     var name = el("scoreName").value.trim() || localStorage.getItem("weddingName") || "匿名亲友";
     localStorage.setItem("weddingName", name);
     fetch("/api/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ name: name }, finalResult)) })
       .then(function (r) { return r.json(); })
       .then(function (data) {
-        if (data.error) { el("scoreMsg").textContent = "😅 " + data.error; return; }
+        if (data.error) { el("scoreMsg").textContent = data.error; return; }
         myEntryId = data.entry.id; localStorage.setItem("weddingEntryId", myEntryId);
         renderLeaderboard(data.scores || []);
         var rank = (data.scores || []).findIndex(function (s) { return s.id === myEntryId; }) + 1;
-        el("scoreMsg").textContent = "🎉 上榜成功！当前第 " + rank + " 名，恭喜" + name + "！";
+        el("scoreMsg").textContent = "上榜成功！当前第 " + rank + " 名，恭喜" + name + "！";
       })
-      .catch(function () { el("scoreMsg").textContent = "😅 网络开小差，纪录先留在本地啦"; });
+      .catch(function () { el("scoreMsg").textContent = "网络开小差，纪录先留在本地啦"; });
   });
-  var QUICK = ["新婚快乐！", "百年好合！", "早生贵子！", "天长地久！", "恭喜恭喜！", "欢迎来喝喜酒！"];
+  var QUICK = ["新婚快乐！", "百年好合！", "早生贵子！", "天长地久！", "恭喜恭喜！", "来喝喜酒！"];
   var quickBox = el("quickPhrases");
   QUICK.forEach(function (t) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", function () { sendDanmaku(t); }); quickBox.appendChild(b); });
   el("danmakuText").addEventListener("input", function () { el("danmakuCount").textContent = el("danmakuText").value.length + "/30"; });
   el("danmakuForm").addEventListener("submit", function (e) { e.preventDefault(); sendDanmaku(el("danmakuText").value.trim()); });
   var dmBusy = false;
   function sendDanmaku(text) {
-    if (dmBusy) { el("danmakuMsg").textContent = "⏳ 慢一点，5 秒后再发"; return; }
-    if (!text) { el("danmakuMsg").textContent = "先写一句祝福吧 💌"; return; }
+    if (dmBusy) { el("danmakuMsg").textContent = "慢一点，5 秒后再发"; return; }
+    if (!text) { el("danmakuMsg").textContent = "先写一句祝福吧"; return; }
     var name = el("danmakuName").value.trim() || "匿名亲友";
     dmBusy = true;
     fetch("/api/danmaku", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, text: text.slice(0, 30) }) })
       .then(function (r) { return r.json(); })
       .then(function (data) {
-        if (data.error) { el("danmakuMsg").textContent = "😅 " + data.error; return; }
+        if (data.error) { el("danmakuMsg").textContent = data.error; return; }
         dmList = data.danmaku || dmList; renderDanmakuList();
         if (data.entry) spawnFlyDanmaku(data.entry);
         el("danmakuText").value = ""; el("danmakuCount").textContent = "0/30";
-        el("danmakuMsg").textContent = "🎉 祝福已发射！";
+        el("danmakuMsg").textContent = "祝福已发射！";
       })
-      .catch(function () { el("danmakuMsg").textContent = "😅 网络开小差，稍后再试"; })
+      .catch(function () { el("danmakuMsg").textContent = "网络开小差，稍后再试"; })
       .then(function () { setTimeout(function () { dmBusy = false; }, 5000); });
   }
   function deleteDanmaku(id) {
     fetch("/api/danmaku/" + encodeURIComponent(id), { method: "DELETE", headers: { "x-admin-token": adminToken } })
       .then(function (r) { return r.json(); })
       .then(function (data) {
-        if (data.error) { el("danmakuMsg").textContent = "😅 " + data.error; return; }
+        if (data.error) { el("danmakuMsg").textContent = data.error; return; }
         dmList = data.danmaku || dmList; renderDanmakuList();
-        el("danmakuMsg").textContent = "🗑️ 已删除一条弹幕";
+        el("danmakuMsg").textContent = "已删除一条弹幕";
       })
-      .catch(function () { el("danmakuMsg").textContent = "😅 网络开小差"; });
+      .catch(function () { el("danmakuMsg").textContent = "网络开小差"; });
   }
   el("adminToggleBtn").addEventListener("click", function () {
     var v = el("adminToken").value.trim();
-    if (!v) { el("danmakuMsg").textContent = "先填管理员口令 🔐"; return; }
+    if (!v) { el("danmakuMsg").textContent = "先填管理员口令"; return; }
     adminToken = v; sessionStorage.setItem("weddingAdmin", v); renderDanmakuList();
-    el("danmakuMsg").textContent = "🔐 管理模式已开启，弹幕旁出现删除按钮";
+    el("danmakuMsg").textContent = "管理模式已开启，弹幕旁出现删除按钮";
   });
   if (adminToken) el("adminToken").value = adminToken;
   resumeAudio();

@@ -12,7 +12,7 @@ window.WEDDING = {
   addressText: "浙江省嘉兴市桐乡市平家门（具体宴席地址待填）",
   mapQuery: "桐乡市平家门",
   inviteTitle: "我们结婚啦！",
-  inviteCopy: "勇士，你的婚礼任务已刷新！通关小游戏，就能解锁我们的婚礼请柬——欢迎来喝喜酒！",
+  inviteCopy: "欢迎来喝喜酒！",
   photoSrc: "assets/couple-photo.jpg", // 待填：把真实照片放成这个路径即可
   shareTitle: "我们结婚啦！欢迎来喝喜酒",
   shareDesc: "2027年5月2日晚宴 · 桐乡市平家门——先通关，再看请柬！"
