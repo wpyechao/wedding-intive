@@ -596,7 +596,25 @@
   el("startBtn").addEventListener("click", startGame);
   el("retryBtn").addEventListener("click", retryFromPit);
   fallOverlay.addEventListener("pointerdown", function () { retryFromPit(); });
-  el("skipBtn").addEventListener("click", function () { resumeAudio(); coverOverlay.hidden = true; el("inviteSection").scrollIntoView({ behavior: "smooth" }); });
+  el("skipBtn").addEventListener("click", function () { resumeAudio(); el("inviteSection").scrollIntoView({ behavior: "smooth" }); });
+  var brandLogo = document.querySelector(".logo");
+  if (brandLogo) {
+    var brandHoldTimer = 0;
+    var cancelBrandHold = function () { if (brandHoldTimer) { clearTimeout(brandHoldTimer); brandHoldTimer = 0; } };
+    brandLogo.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      cancelBrandHold();
+      brandHoldTimer = setTimeout(function () {
+        brandHoldTimer = 0;
+        try { localStorage.clear(); } catch (err) {}
+        location.reload();
+      }, 1000);
+    });
+    brandLogo.addEventListener("pointerup", cancelBrandHold);
+    brandLogo.addEventListener("pointercancel", cancelBrandHold);
+    brandLogo.addEventListener("pointerleave", cancelBrandHold);
+    brandLogo.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  }
   function resumeAudio(fromGesture) { if (fromGesture) { audioGesture = true; setupAudioSession(); } initAudio(); if (audioCtx && audioCtx.state === "running") setBgm(); }
   setupAudioSession();
   document.addEventListener("pointerdown", function () { resumeAudio(true); }, { capture: true });
@@ -620,7 +638,16 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) resumeAudio(false); });
   if (window.WeixinJSBridge) resumeAudio(false);
   if (clearedBefore) {
-    el("startBtn").textContent = "再来一次";
+    var overlayBtns = document.querySelector(".overlay-btns");
+    var overlayRow = overlayBtns && overlayBtns.querySelector(".overlay-row");
+    var startBtnEl = el("startBtn"), skipBtnEl = el("skipBtn"), rankBtnEl = el("coverRankBtn");
+    startBtnEl.textContent = "再来一次";
+    if (overlayBtns && overlayRow && rankBtnEl) {
+      startBtnEl.classList.remove("primary");
+      skipBtnEl.classList.add("primary");
+      overlayBtns.insertBefore(skipBtnEl, overlayRow);
+      overlayRow.insertBefore(startBtnEl, rankBtnEl);
+    }
     el("clearedHint").hidden = false;
     var pendingOAuthState = "";
     try { pendingOAuthState = sessionStorage.getItem("wxOAuthState") || ""; } catch (e) {}
