@@ -316,7 +316,20 @@
     osc.onended = function () { var i = bgmVoices.indexOf(osc); if (i >= 0) bgmVoices.splice(i, 1); };
   }
   function sfxJump() { tone(280, 0.18, "pulse", 0.09, 0, 720); }
-  function sfxCoin(step) { var base = 988 * Math.pow(2, Math.min(step || 0, 12) / 12); tone(base, 0.08, "pulse", 0.08); tone(base * 1.335, 0.22, "pulse", 0.08, 0.08); }
+  var coinVoices = [];
+  function sfxCoin(step) {
+    if (!audioCtx || !musicOn) return;
+    var now = audioCtx.currentTime;
+    coinVoices.forEach(function (v) {
+      try { if (v._g) { v._g.gain.cancelScheduledValues(now); v._g.gain.setTargetAtTime(0.0001, now, 0.012); } v.stop(now + 0.05); } catch (e) {}
+    });
+    coinVoices = [];
+    var base = 988 * Math.pow(2, Math.min(step || 0, 10) / 12);
+    var a = tone(base, 0.06, "square", 0.036);
+    var b = tone(base * 1.335, 0.12, "square", 0.034, 0.055);
+    if (a) coinVoices.push(a);
+    if (b) coinVoices.push(b);
+  }
   function sfxMushroom() { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.1, i === 3 ? "pulse" : "triangle", 0.12, i * 0.07); }); }
   function sfxFall() { tone(600, 0.45, "sawtooth", 0.07, 0, 110); }
   function sfxFanfare() { [523, 523, 523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, 0.16, "pulse", 0.1, i * 0.13); }); }
@@ -394,6 +407,25 @@
     state.mode = "running"; updateHud();
   }
   function startGame() { coverOverlay.hidden = true; fallOverlay.hidden = true; el("scoreSection").hidden = true; resetRun(); initAudio(); setBgm(); }
+  var startWaiting = false;
+  function startFromTop() {
+    if (startWaiting) return;
+    if (window.scrollY <= 2) { startGame(); return; }
+    startWaiting = true;
+    var settled = false, timer = null, hard = null;
+    function go() {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer); clearTimeout(hard);
+      window.removeEventListener("scroll", onScroll);
+      startWaiting = false;
+      startGame();
+    }
+    function onScroll() { clearTimeout(timer); timer = setTimeout(go, 120); }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    hard = setTimeout(go, 1200);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
   function startNormalJump() {
     if (state.mode !== "running") return;
     state.mode = "jumping"; state.blockedBy = null; state.baseY = state.y; state.jumpId++; state.landT = 9;
@@ -861,7 +893,7 @@
     e.preventDefault();
     if (state.mode === "cover") startGame(); else pressJump();
   });
-  el("startBtn").addEventListener("click", startGame);
+  el("startBtn").addEventListener("click", startFromTop);
   el("retryBtn").addEventListener("click", retryFromPit);
   fallOverlay.addEventListener("pointerdown", function () { retryFromPit(); });
   el("skipBtn").addEventListener("click", function () { resumeAudio(); el("inviteSection").scrollIntoView({ behavior: "smooth" }); });
