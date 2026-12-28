@@ -551,9 +551,20 @@
   setText("startTimeText", W.startTimeText);
   setText("venueText", W.venueText);
   setText("addressText", W.addressText);
-  document.title = W.shareTitle || document.title;
-  var descMeta = document.querySelector('meta[name="description"]');
-  if (descMeta && W.shareDesc) descMeta.setAttribute("content", W.shareDesc);
+  var pageTitle = W.shareTitle || document.title;
+  var pageDesc = W.shareDesc || "";
+  document.title = pageTitle;
+  function setMeta(selector, value) {
+    var meta = document.querySelector(selector);
+    if (meta && value) meta.setAttribute("content", value);
+  }
+  setMeta('meta[name="description"]', pageDesc);
+  setMeta('meta[property="og:title"]', pageTitle);
+  setMeta('meta[property="og:description"]', pageDesc);
+  setMeta('meta[name="twitter:title"]', pageTitle);
+  setMeta('meta[name="twitter:description"]', pageDesc);
+  setMeta('meta[itemprop="name"]', pageTitle);
+  setMeta('meta[itemprop="description"]', pageDesc);
   var photo = el("couplePhoto"), photoCap = el("photoPlaceholder");
   if (W.photoSrc) {
     var probe = new Image();

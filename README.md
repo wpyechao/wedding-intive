@@ -35,6 +35,8 @@ node server.js
 - 配色取自游戏画面：天蓝 `#5c94fc`、砖红 `#c84c0c/#e2703a`、金 `#f8b800/#ffd23e`、管绿 `#00a800/#80d010`、纸底 `#fff6dd`、黑 `#111111`，粉色只给新娘与爱心。
 - 所有图标为内联像素 SVG symbol（`public/index.html` 顶部），无 Emoji、无外部 CDN；`public/favicon.svg` 是像素蘑菇。
 - 请柬占位图 `public/assets/couple-photo.svg` 为纯像素新人场景；真实照片加载失败/未放置时会回退到该占位图，并显示“相片冲洗中”。该 404 属于预期占位探测。
+- 微信/社交分享卡片：`public/assets/share-cover.png` 为 600×600 PNG（5.4KB）像素新人封面；`public/index.html` 静态输出 `og:title/description/url/image`、`og:image:width/height/type/alt`、`itemprop`、`image_src`、`canonical` 与 `twitter:*`，`og:image` 指向 `https://wedding.impyc.cn/assets/share-cover.png`；`game.js` 会把 `config.js` 的 `shareTitle/shareDesc` 同步到页面标题、description 与社交 meta。微信抓取页面不执行 JS，且分享卡片有缓存，更新封面/文案后旧链接可能短暂保留旧卡，可换 `?v=2` 或等缓存刷新。
+- 微信客户端限制：首次打开外链的确认页、微信内置浏览器底部前进/后退导航都属于微信原生 UI，页面代码无法永久移除；站内不额外制造 history 记录可减少多余导航项。若要在微信内完全自定义分享标题/描述/缩略图，需要已认证公众号、JS 接口安全域名与后端签名接入微信 JS-SDK，当前仅使用页面 meta + 真实 PNG 分享封面。
 - 管理入口不在公开页显示；直接访问 `/admin`（或 `/admin/`）进入独立弹幕管理页，输入口令后才会显示弹幕列表与删除按钮；内置弹幕只显示“内置”标签、不可删除。
 - 内置 6 条默认祝福弹幕（定义在 `server.js` 的 `BUILTIN_DANMAKU`），所有访客打开即可看到并参与飘屏；内置弹幕不写入 `data.json`，管理员也不能删除。改文案直接编辑该数组后重启即可。
 
