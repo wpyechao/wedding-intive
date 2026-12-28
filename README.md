@@ -77,3 +77,4 @@ node server.js
 ## 素材说明
 
 角色与场景为代码绘制的像素图（保证逐帧对齐和跳跃判定一致），在原版 FC 横版跳跃、金币、蘑菇、水管、砖块与斜坡旗杆的玩法基础上加入新郎新娘与婚礼元素。像素字体 Fusion Pixel 12px 按 SIL Open Font License 1.1 使用，许可证见 `public/fonts/OFL.txt` 与 `public/fonts/LICENSES/`。
+- 上榜与祝福昵称共用：`scoreName` 与 `danmakuName` 实时互同步，值存 `localStorage.weddingName`，下次打开自动回填两处；H5 无法用测试号/个人号自动读取真实微信昵称（需已认证服务号 OAuth 网页授权且会多一次授权跳转），宾客填一次自己的微信名即可在全页上榜与弹幕复用。

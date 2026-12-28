@@ -344,7 +344,6 @@
     el("finalCoins").textContent = c.coins; el("finalMush").textContent = c.mushrooms; el("finalFalls").textContent = state.falls; el("finalScore").textContent = score;
     el("scoreSection").hidden = false; state.mode = "done";
     setTimeout(function () { el("scoreSection").scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
-    var savedName = localStorage.getItem("weddingName") || ""; if (savedName) el("scoreName").value = savedName;
   }
   function update(dt) {
     state.time += dt;
@@ -665,6 +664,17 @@
   el("navAmap").href = "https://uri.amap.com/search?keyword=" + q + "&city=%E6%A1%90%E4%B9%A1%E5%B8%82";
   el("navBaidu").href = "https://map.baidu.com/search/" + q;
   function inviteMsg(t) { el("inviteMsg").textContent = t || ""; }
+  var scoreNameInput = el("scoreName"), danmakuNameInput = el("danmakuName");
+  function rememberName(raw) {
+    var v = (raw || "").trim().slice(0, 16);
+    if (scoreNameInput.value !== v) scoreNameInput.value = v;
+    if (danmakuNameInput.value !== v) danmakuNameInput.value = v;
+    if (v) localStorage.setItem("weddingName", v);
+  }
+  var savedName = localStorage.getItem("weddingName") || "";
+  if (savedName) { scoreNameInput.value = savedName; danmakuNameInput.value = savedName; }
+  scoreNameInput.addEventListener("input", function () { rememberName(scoreNameInput.value); });
+  danmakuNameInput.addEventListener("input", function () { rememberName(danmakuNameInput.value); });
   function fallbackCopy(txt) { var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); }
   el("copyAddrBtn").addEventListener("click", function () {
     var txt = (W.addressText || "") + " " + (W.dateText || "");
@@ -724,8 +734,9 @@
   el("scoreForm").addEventListener("submit", function (e) {
     e.preventDefault();
     if (!finalResult) { el("scoreMsg").textContent = "先通关一次，再上榜哦！"; return; }
-    var name = el("scoreName").value.trim() || localStorage.getItem("weddingName") || "匿名亲友";
-    localStorage.setItem("weddingName", name);
+    var rawName = el("scoreName").value.trim();
+    var name = rawName || localStorage.getItem("weddingName") || "匿名亲友";
+    if (rawName) rememberName(rawName);
     fetch("/api/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ name: name }, finalResult)) })
       .then(function (r) { return r.json(); })
       .then(function (data) {
@@ -746,7 +757,9 @@
   function sendDanmaku(text) {
     if (dmBusy) { el("danmakuMsg").textContent = "慢一点，5 秒后再发"; return; }
     if (!text) { el("danmakuMsg").textContent = "先写一句祝福吧"; return; }
-    var name = el("danmakuName").value.trim() || "匿名亲友";
+    var rawName = el("danmakuName").value.trim();
+    var name = rawName || "匿名亲友";
+    if (rawName) rememberName(rawName);
     dmBusy = true;
     fetch("/api/danmaku", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, text: text.slice(0, 30) }) })
       .then(function (r) { return r.json(); })
