@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });
   var W = window.WEDDING || {};
   var canvas = document.getElementById("gameCanvas");
   var ctx = canvas.getContext("2d");
