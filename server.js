@@ -15,6 +15,29 @@ const WX_APP_ID = process.env.WX_APP_ID || "";
 const WX_APP_SECRET = process.env.WX_APP_SECRET || "";
 
 const BANNED = ["http", "www.", "赌博", "博彩", "代开发票", "加微信", "vx:", "qq:"];
+// 常见脏话词库：中文/中英混合词按去符号后的紧凑串匹配；纯拉丁词按独立词边界匹配，避免误伤 husband 之类。
+const PROFANITY_CN = [
+  "傻逼", "傻b", "傻比", "傻批", "傻屌", "傻吊", "傻叉", "傻x", "傻缺", "傻蛋", "煞笔", "沙比", "撒比", "沙雕",
+  "操你妈", "操你娘", "操你", "操死", "操他妈的", "我操(?![心劳作场练控持盘演刀纵守行课办])", "卧槽", "我艹", "艹你",
+  "草泥马", "草你妈", "草你", "干你妈", "干你娘", "日你妈", "日你娘", "日你祖宗", "肏",
+  "你妈逼", "你妈的", "你麻痹", "妈了个逼", "妈逼", "妈卖批", "妈卖逼", "尼玛", "泥马",
+  "他妈的", "她妈的", "它妈的", "该死的", "去死", "死全家", "死妈", "不得好死", "断子绝孙",
+  "狗日的", "狗娘养", "狗杂种", "狗东西", "狗屎", "狗屁", "王八蛋", "混蛋", "杂种", "畜生", "禽兽", "猪狗不如",
+  "贱人", "贱货", "贱逼", "犯贱", "下贱", "臭婊", "婊子", "骚货", "骚逼", "骚b", "发骚",
+  "鸡巴", "鸡吧", "滚蛋", "滚开", "滚远", "滚犊子",
+  "智障", "弱智", "脑残", "神经病", "白痴", "变态", "色狼", "流氓", "蠢货", "蠢猪", "废物"
+];
+const PROFANITY_CN_RE = new RegExp(PROFANITY_CN.join("|"));
+const PROFANITY_LATIN = [
+  "fuck", "fucking", "fucked", "fucker", "motherfucker", "motherfucking",
+  "shit", "shitty", "bullshit", "bitch", "bitches", "asshole", "assholes", "bastard", "cunt",
+  "dick", "dickhead", "pussy", "whore", "slut", "nigger", "nigga", "faggot", "fag", "retard", "retarded",
+  "wank", "twat", "prick",
+  "sb", "tmd", "nmd", "tnnd", "nmsl", "cnm", "wcnm", "mmp", "shabi", "caonima", "nmb"
+];
+const PROFANITY_LATIN_RE = new RegExp("(?:^|[^a-z0-9])(?:" + PROFANITY_LATIN.join("|") + ")(?=$|[^a-z0-9])");
+const TRAD_SIMP = { 媽: "妈", 幹: "干", 雞: "鸡", 賤: "贱", 雜: "杂", 種: "种", 屍: "尸", 滾: "滚", 腦: "脑", 殘: "残", 癡: "痴", 豬: "猪", 貨: "货", 騷: "骚", 獸: "兽", 頭: "头", 妳: "你", 牠: "它", 屄: "逼" };
+const TRAD_RE = new RegExp("[" + Object.keys(TRAD_SIMP).join("") + "]", "g");
 const lastDanmakuAt = new Map();
 const BUILTIN_DANMAKU = [
   { name: "二姨", text: "吃好喝好，不见不散！" },
@@ -49,11 +72,26 @@ function save() {
 function cleanText(s, max) {
   return String(s ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
-function hasBadWord(t) {
-  const low = t.toLowerCase();
+function foldForFilter(s) {
+  let t = String(s ?? "");
+  try { t = t.normalize("NFKC"); } catch {}
+  return t.toLowerCase().replace(TRAD_RE, (c) => TRAD_SIMP[c] || c);
+}
+function hasAdOrPhone(t) {
+  const low = String(t ?? "").toLowerCase();
   if (BANNED.some((w) => low.includes(w))) return true;
-  if (/1[3-9]\d{9}/.test(t)) return true; // 手机号
+  if (/1[3-9]\d{9}/.test(low.replace(/[\s-]/g, ""))) return true; // 手机号（容忍空格/短横线）
   return false;
+}
+function hasProfanity(t) {
+  const folded = foldForFilter(t);
+  const compact = folded.replace(/[^a-z0-9\u4e00-\u9fff]/g, "");
+  if (!compact) return false;
+  if (PROFANITY_CN_RE.test(compact)) return true;
+  return PROFANITY_LATIN_RE.test(folded.replace(/[^a-z0-9\u4e00-\u9fff]+/g, " ").trim());
+}
+function hasBadWord(t) {
+  return hasAdOrPhone(t) || hasProfanity(t);
 }
 function sendJson(res, code, obj) {
   const body = JSON.stringify(obj);
@@ -176,7 +214,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && p === "/api/score") {
       const b = await readBody(req);
       const name = cleanText(b.name, 16) || "匿名亲友";
-      if (hasBadWord(name)) return sendJson(res, 400, { error: "名字不合法" });
+      if (hasBadWord(name)) return sendJson(res, 400, { error: hasAdOrPhone(name) ? "名字不能带链接、广告或手机号" : "名字包含不文明用语，换一个吧" });
       const coins = Math.max(0, Math.min(999, Number(b.coins) || 0));
       const mushrooms = Math.max(0, Math.min(99, Number(b.mushrooms) || 0));
       const falls = Math.max(0, Math.min(999, Number(b.falls) || 0));
@@ -197,7 +235,10 @@ const server = http.createServer(async (req, res) => {
       const name = cleanText(b.name, 16) || "匿名亲友";
       const text = cleanText(b.text, 30);
       if (!text) return sendJson(res, 400, { error: "祝福内容不能为空" });
-      if (hasBadWord(name) || hasBadWord(text)) return sendJson(res, 400, { error: "内容不合法（禁止链接/手机号等）" });
+      if (hasBadWord(name) || hasBadWord(text)) {
+        const bad = hasBadWord(name) ? name : text;
+        return sendJson(res, 400, { error: hasAdOrPhone(bad) ? "内容不能包含链接、广告或手机号" : "内容包含不文明用语，请修改后再发" });
+      }
       lastDanmakuAt.set(ip, now);
       const entry = { id: crypto.randomUUID(), name, text, createdAt: now };
       db.danmaku.push(entry); if (db.danmaku.length > 500) db.danmaku = db.danmaku.slice(-500);

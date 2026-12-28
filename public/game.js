@@ -1179,7 +1179,7 @@
     fetch("/api/danmaku", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, text: text.slice(0, 30) }) })
       .then(function (r) { return r.json(); })
       .then(function (data) {
-        if (data.error) { el("danmakuMsg").textContent = data.error; return; }
+        if (data.error) { dmBusy = false; el("danmakuMsg").textContent = data.error; return; }
         dmList = data.danmaku || dmList; renderDanmakuList();
         if (data.entry) spawnFlyDanmaku(data.entry);
         el("danmakuText").value = ""; el("danmakuCount").textContent = "0/30";

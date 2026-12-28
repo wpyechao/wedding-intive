@@ -63,8 +63,8 @@ node server.js
 
 - `GET /api/state`：排行榜 + 弹幕
 - `GET /api/wx-signature?url=...`：微信 JS-SDK 签名（需 `WX_APP_ID/WX_APP_SECRET`，未配置 503；只签 `wedding.impyc.cn`/本地地址）
-- `POST /api/score`：提交通关分数（`name, coins, mushrooms, falls, remaining, perfect, score`）
-- `POST /api/danmaku`：发弹幕（昵称可空，文字≤30 字，服务端限流 5 秒一条，过滤链接/手机号）
+- `POST /api/score`：提交通关分数（`name, coins, mushrooms, falls, remaining, perfect, score`；昵称过滤链接/广告/手机号与常见脏话）
+- `POST /api/danmaku`：发弹幕（昵称可空，文字≤30 字，服务端限流 5 秒一条，过滤链接/广告/手机号与常见脏话，被拦会提示「内容包含不文明用语，请修改后再发」）
 - `POST /api/admin/verify`：校验管理口令（请求头 `x-admin-token`），通过返回 200，口令不对返回 403；`/admin` 页面使用该接口登录
 - `DELETE /api/danmaku/:id`：带请求头 `x-admin-token` 删除真实弹幕（内置弹幕返回 400“内置弹幕不可删除”）；管理口令为环境变量 `ADMIN_TOKEN`，未设置时默认 `wedding2027`，上线前务必修改
 
