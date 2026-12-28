@@ -37,6 +37,7 @@ node server.js
 - 请柬占位图 `public/assets/couple-photo.svg` 为纯像素新人场景；真实照片加载失败/未放置时会回退到该占位图，并显示“相片冲洗中”。该 404 属于预期占位探测。
 - 微信/社交分享卡片：`public/assets/share-cover.png` 为 600×600 PNG（5.4KB）像素新人封面；`public/index.html` 静态输出 `og:title/description/url/image`、`og:image:width/height/type/alt`、`itemprop`、`image_src`、`canonical` 与 `twitter:*`，`og:image` 指向 `https://wedding.impyc.cn/assets/share-cover.png`；`game.js` 会把 `config.js` 的 `shareTitle/shareDesc` 同步到页面标题、description 与社交 meta。微信抓取页面不执行 JS，且分享卡片有缓存，更新封面/文案后旧链接可能短暂保留旧卡，可换 `?v=2` 或等缓存刷新。
 - 微信客户端限制：首次打开外链的确认页、微信内置浏览器底部前进/后退导航都属于微信原生 UI，页面代码无法永久移除；站内不额外制造 history 记录可减少多余导航项。若要在微信内完全自定义分享标题/描述/缩略图，需要已认证公众号、JS 接口安全域名与后端签名接入微信 JS-SDK，当前仅使用页面 meta + 真实 PNG 分享封面。
+- 微信 JS-SDK 分享（代码已接好，未配公众号时自动跳过）：`GET /api/wx-signature?url=<当前页URL>` 用服务器环境变量 `WX_APP_ID` / `WX_APP_SECRET` 换 `access_token` → `jsapi_ticket`（内存缓存，提前 300s 刷新）后做 SHA1 签名；只允许签名 `wedding.impyc.cn` 与本地地址，未配置返回 503。`public/index.html` 引入官方 `jweixin-1.6.0.js`，`public/game.js` 仅在微信内置浏览器里拉签名，`wx.config` 后调用新接口 `updateAppMessageShareData`（聊天）+ `updateTimelineShareData`（朋友圈），标题/描述取 `config.js` 的 `shareTitle/shareDesc`，封面用同源绝对地址 `/assets/share-cover.png`；旧客户端兜底 `onMenuShare*`。公众号侧需配置：JS 接口安全域名填 `wedding.impyc.cn`（域名需 ICP 备案、备案后约 24h 才能绑）、服务器 IP `47.117.183.134` 加 IP 白名单、在公众号后台拿到 AppID/AppSecret 后写入 ECS `/etc/wedding-invite.env` 并重启 `wedding-invite` 服务。代码已于 2026-12 加入，届时无需改前端。
 - 管理入口不在公开页显示；直接访问 `/admin`（或 `/admin/`）进入独立弹幕管理页，输入口令后才会显示弹幕列表与删除按钮；内置弹幕只显示“内置”标签、不可删除。
 - 内置 6 条默认祝福弹幕（定义在 `server.js` 的 `BUILTIN_DANMAKU`），所有访客打开即可看到并参与飘屏；内置弹幕不写入 `data.json`，管理员也不能删除。改文案直接编辑该数组后重启即可。
 
@@ -58,6 +59,7 @@ node server.js
 ## 接口
 
 - `GET /api/state`：排行榜 + 弹幕
+- `GET /api/wx-signature?url=...`：微信 JS-SDK 签名（需 `WX_APP_ID/WX_APP_SECRET`，未配置 503；只签 `wedding.impyc.cn`/本地地址）
 - `POST /api/score`：提交通关分数（`name, coins, mushrooms, falls, remaining, perfect, score`）
 - `POST /api/danmaku`：发弹幕（昵称可空，文字≤30 字，服务端限流 5 秒一条，过滤链接/手机号）
 - `POST /api/admin/verify`：校验管理口令（请求头 `x-admin-token`），通过返回 200，口令不对返回 403；`/admin` 页面使用该接口登录

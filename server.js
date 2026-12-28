@@ -11,6 +11,8 @@ const HOST = process.env.HOST || "0.0.0.0";
 const ROOT = path.join(__dirname, "public");
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, "data.json");
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "wedding2027"; // 上线前务必改掉！
+const WX_APP_ID = process.env.WX_APP_ID || "";
+const WX_APP_SECRET = process.env.WX_APP_SECRET || "";
 
 const BANNED = ["http", "www.", "赌博", "博彩", "代开发票", "加微信", "vx:", "qq:"];
 const lastDanmakuAt = new Map();
@@ -70,6 +72,43 @@ function sortedScores() {
   return [...db.scores].sort((a, b) => b.score - a.score || b.remaining - a.remaining || a.createdAt - b.createdAt).slice(0, 50);
 }
 
+// 微信 JS-SDK 签名：access_token / jsapi_ticket 内存缓存（官方 7200s，提前 300s 刷新）。未配置 WX_APP_ID/SECRET 时接口返回 503，前端静默跳过。
+let wxTokenCache = { token: "", expiresAt: 0 };
+let wxTokenPromise = null;
+async function getWxToken() {
+  if (wxTokenCache.token && Date.now() < wxTokenCache.expiresAt) return wxTokenCache.token;
+  if (!wxTokenPromise) {
+    wxTokenPromise = (async () => {
+      const u = `https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=${encodeURIComponent(WX_APP_ID)}&secret=${encodeURIComponent(WX_APP_SECRET)}`;
+      const j = await (await fetch(u)).json();
+      if (!j.access_token) throw new Error(`wx token failed ${j.errcode} ${j.errmsg || ""}`);
+      wxTokenCache = { token: j.access_token, expiresAt: Date.now() + ((Number(j.expires_in) || 7200) - 300) * 1000 };
+      return j.access_token;
+    })().finally(() => { wxTokenPromise = null; });
+  }
+  return wxTokenPromise;
+}
+let wxTicketCache = { ticket: "", expiresAt: 0 };
+let wxTicketPromise = null;
+async function getWxTicket() {
+  if (wxTicketCache.ticket && Date.now() < wxTicketCache.expiresAt) return wxTicketCache.ticket;
+  if (!wxTicketPromise) {
+    wxTicketPromise = (async () => {
+      const token = await getWxToken();
+      const u = `https://api.weixin.qq.com/cgi-bin/ticket/getticket?type=jsapi&access_token=${encodeURIComponent(token)}`;
+      const j = await (await fetch(u)).json();
+      if (!j.ticket) throw new Error(`wx ticket failed ${j.errcode} ${j.errmsg || ""}`);
+      wxTicketCache = { ticket: j.ticket, expiresAt: Date.now() + ((Number(j.expires_in) || 7200) - 300) * 1000 };
+      return j.ticket;
+    })().finally(() => { wxTicketPromise = null; });
+  }
+  return wxTicketPromise;
+}
+function wxSign(ticket, nonceStr, timestamp, url) {
+  const s = `jsapi_ticket=${ticket}&noncestr=${nonceStr}&timestamp=${timestamp}&url=${url}`;
+  return crypto.createHash("sha1").update(s, "utf8").digest("hex");
+}
+
 const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2" };
 function serveStatic(req, res, pathname) {
   const rel = pathname === "/" ? "index.html" : pathname.replace(/^\//, "");
@@ -88,6 +127,20 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === "GET" && p === "/api/state") {
       return sendJson(res, 200, { scores: sortedScores(), danmaku: withBuiltins(db.danmaku) });
+    }
+    if (req.method === "GET" && p === "/api/wx-signature") {
+      if (!WX_APP_ID || !WX_APP_SECRET) return sendJson(res, 503, { error: "wx not configured" });
+      let target;
+      try { target = new URL(url.searchParams.get("url") || ""); } catch { return sendJson(res, 400, { error: "bad url" }); }
+      if (!/^https?:$/.test(target.protocol) || !["wedding.impyc.cn", "localhost", "127.0.0.1"].includes(target.hostname)) {
+        return sendJson(res, 403, { error: "url not allowed" });
+      }
+      target.hash = "";
+      const pageUrl = target.href;
+      const ticket = await getWxTicket();
+      const nonceStr = crypto.randomBytes(8).toString("hex");
+      const timestamp = Math.floor(Date.now() / 1000);
+      return sendJson(res, 200, { appId: WX_APP_ID, timestamp, nonceStr, signature: wxSign(ticket, nonceStr, timestamp, pageUrl) });
     }
     if (req.method === "POST" && p === "/api/admin/verify") {
       if ((req.headers["x-admin-token"] || "") !== ADMIN_TOKEN) return sendJson(res, 403, { error: "管理员口令不对" });

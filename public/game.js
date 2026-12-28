@@ -565,6 +565,33 @@
   setMeta('meta[name="twitter:description"]', pageDesc);
   setMeta('meta[itemprop="name"]', pageTitle);
   setMeta('meta[itemprop="description"]', pageDesc);
+  // 微信 JS-SDK 自定义分享（聊天 + 朋友圈）；后端未配置公众号时返回 503，前端静默跳过走 og 卡片兜底。
+  if (/MicroMessenger/i.test(navigator.userAgent) && window.wx) {
+    var shareUrl = location.href.split("#")[0];
+    var shareImg = location.origin + "/assets/share-cover.png";
+    fetch("/api/wx-signature?url=" + encodeURIComponent(shareUrl))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (sig) {
+        if (!sig || !sig.appId || !sig.signature) return;
+        wx.config({
+          debug: false,
+          appId: sig.appId,
+          timestamp: sig.timestamp,
+          nonceStr: sig.nonceStr,
+          signature: sig.signature,
+          jsApiList: ["updateAppMessageShareData", "updateTimelineShareData"]
+        });
+        wx.ready(function () {
+          var appData = { title: pageTitle, desc: pageDesc, link: shareUrl, imgUrl: shareImg };
+          var tlData = { title: pageTitle, link: shareUrl, imgUrl: shareImg };
+          if (wx.updateAppMessageShareData) wx.updateAppMessageShareData(appData);
+          else if (wx.onMenuShareAppMessage) wx.onMenuShareAppMessage(appData);
+          if (wx.updateTimelineShareData) wx.updateTimelineShareData(tlData);
+          else if (wx.onMenuShareTimeline) wx.onMenuShareTimeline(tlData);
+        });
+      })
+      .catch(function () {});
+  }
   var photo = el("couplePhoto"), photoCap = el("photoPlaceholder");
   if (W.photoSrc) {
     var probe = new Image();
@@ -584,6 +611,7 @@
     else { fallbackCopy(txt); done(); }
   });
   el("shareBtn").addEventListener("click", function () {
+    if (/MicroMessenger/i.test(navigator.userAgent)) { inviteMsg("点右上角「···」→ 发送给朋友 / 分享到朋友圈，标题和封面已配好！"); return; }
     var data = { title: W.shareTitle || "我们结婚啦！", text: W.shareDesc || "", url: location.href };
     if (navigator.share) navigator.share(data).then(function () { inviteMsg("分享成功，谢谢！"); }, function () {});
     else { fallbackCopy(location.href); inviteMsg("链接已复制！微信里请点右上角「···」分享到朋友圈/好友"); }
