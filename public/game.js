@@ -107,6 +107,7 @@
     drawSprite(legs, x - w / 2, feetY - legs.length * scale, scale);
   }
   var audioCtx = null, musicOn = true, bgmTimer = null, bgmStep = 0, bgmTrack = "", bgmVoices = [];
+  var audioGesture = false, ctxBornInGesture = false;
   var MELODY = [523, 659, 784, 659, 880, 784, 659, 523, 587, 659, 698, 659, 587, 494, 523, 0, 523, 659, 784, 659, 1047, 988, 880, 784, 659, 587, 659, 784, 523, 0, 0, 0];
   var BASS = [131, 0, 196, 0, 165, 0, 196, 0, 147, 0, 196, 0, 175, 0, 196, 0, 131, 0, 196, 0, 175, 0, 196, 0, 165, 0, 147, 0, 131, 0, 196, 0];
   var WEDDING_MS = 150;
@@ -174,11 +175,20 @@
   }
   function initAudio() {
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    if (!audioCtx) { try { audioCtx = new AC(); } catch (e) { return; } }
+    if (audioCtx && audioCtx.state !== "running" && audioGesture && !ctxBornInGesture) {
+      try { var oldCtx = audioCtx; audioCtx = null; if (oldCtx.close) oldCtx.close().catch(function () {}); } catch (e) { audioCtx = null; }
+    }
+    if (!audioCtx) {
+      try { audioCtx = new AC(); } catch (e) { return; }
+      ctxBornInGesture = audioGesture;
+      audioCtx.onstatechange = function () { if (audioCtx && audioCtx.state === "running" && musicOn) setBgm(); };
+    }
     if (audioCtx.state !== "running") {
       unlockTone();
-      var p = audioCtx.resume();
+      var p = null;
+      try { p = audioCtx.resume(); } catch (e) {}
       if (p && p.then) p.then(function () { unlockTone(); if (musicOn) setBgm(); }).catch(function () {});
+      setTimeout(function () { if (audioCtx && audioCtx.state === "running" && musicOn) setBgm(); }, 350);
     }
   }
   function tone(freq, dur, type, vol, when, sweepTo) {
@@ -544,16 +554,16 @@
   el("retryBtn").addEventListener("click", retryFromPit);
   fallOverlay.addEventListener("pointerdown", function () { retryFromPit(); });
   el("skipBtn").addEventListener("click", function () { resumeAudio(); coverOverlay.hidden = true; el("inviteSection").scrollIntoView({ behavior: "smooth" }); });
-  function resumeAudio() { initAudio(); setBgm(); }
-  document.addEventListener("pointerdown", resumeAudio, { capture: true });
-  document.addEventListener("touchstart", resumeAudio, { capture: true, passive: true });
-  document.addEventListener("touchend", resumeAudio, { capture: true, passive: true });
-  document.addEventListener("click", resumeAudio, { capture: true });
-  document.addEventListener("keydown", resumeAudio, { capture: true });
-  document.addEventListener("WeixinJSBridgeReady", resumeAudio, false);
-  window.addEventListener("pageshow", resumeAudio);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) resumeAudio(); });
-  if (window.WeixinJSBridge) resumeAudio();
+  function resumeAudio(fromGesture) { if (fromGesture) audioGesture = true; initAudio(); if (audioCtx && audioCtx.state === "running") setBgm(); }
+  document.addEventListener("pointerdown", function () { resumeAudio(true); }, { capture: true });
+  document.addEventListener("touchstart", function () { resumeAudio(true); }, { capture: true, passive: true });
+  document.addEventListener("touchend", function () { resumeAudio(true); }, { capture: true, passive: true });
+  document.addEventListener("click", function () { resumeAudio(true); }, { capture: true });
+  document.addEventListener("keydown", function () { resumeAudio(true); }, { capture: true });
+  document.addEventListener("WeixinJSBridgeReady", function () { resumeAudio(false); }, false);
+  window.addEventListener("pageshow", function () { resumeAudio(false); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) resumeAudio(false); });
+  if (window.WeixinJSBridge) resumeAudio(false);
   if (clearedBefore) {
     el("startBtn").textContent = "再来一次";
     el("clearedHint").hidden = false;
