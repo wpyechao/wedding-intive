@@ -574,13 +574,14 @@
       .then(function (sig) {
         if (!sig || !sig.appId || !sig.signature) return;
         wx.config({
-          debug: false,
+          debug: true,
           appId: sig.appId,
           timestamp: sig.timestamp,
           nonceStr: sig.nonceStr,
           signature: sig.signature,
           jsApiList: ["updateAppMessageShareData", "updateTimelineShareData"]
         });
+        wx.error(function (res) { alert("wx.config error: " + (res && res.errMsg)); });
         wx.ready(function () {
           var appData = { title: pageTitle, desc: pageDesc, link: shareUrl, imgUrl: shareImg };
           var tlData = { title: pageTitle, link: shareUrl, imgUrl: shareImg };
