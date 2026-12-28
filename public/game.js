@@ -163,6 +163,40 @@
     [48, 16], [41, 24], [42, 8], [43, 16]
   ]));
   function currentTrack() { return state.mode === "cover" || state.mode === "finishing" || state.mode === "done" ? "wedding" : "game"; }
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var silentAudio = null;
+  function silentWavUrl(sampleRate) {
+    var ab = new ArrayBuffer(10), dv = new DataView(ab);
+    dv.setUint32(0, sampleRate, true); dv.setUint32(4, sampleRate, true); dv.setUint16(8, 1, true);
+    var tail = window.btoa(String.fromCharCode.apply(null, new Uint8Array(ab))).slice(0, 13);
+    return "data:audio/wav;base64,UklGRisAAABXQVZFZm10IBAAAAABAAEA" + tail + "AgAZGF0YQcAAACAgICAgICAAAA=";
+  }
+  function setupAudioSession() {
+    if (!isIOS) return;
+    var sessionReady = false;
+    try {
+      if (navigator.audioSession) {
+        navigator.audioSession.type = "playback";
+        sessionReady = navigator.audioSession.type === "playback";
+      }
+    } catch (e) {}
+    if (sessionReady) return;
+    try {
+      if (!silentAudio) {
+        silentAudio = document.createElement("audio");
+        silentAudio.setAttribute("x-webkit-airplay", "deny");
+        silentAudio.setAttribute("playsinline", "");
+        silentAudio.preload = "auto";
+        silentAudio.loop = true;
+        silentAudio.src = silentWavUrl((audioCtx && audioCtx.sampleRate) || 44100);
+        silentAudio.load();
+      }
+      if (silentAudio.paused) {
+        var p = silentAudio.play();
+        if (p && p.catch) p.catch(function () {});
+      }
+    } catch (e) {}
+  }
   function unlockTone() {
     if (!audioCtx) return;
     try {
@@ -554,7 +588,8 @@
   el("retryBtn").addEventListener("click", retryFromPit);
   fallOverlay.addEventListener("pointerdown", function () { retryFromPit(); });
   el("skipBtn").addEventListener("click", function () { resumeAudio(); coverOverlay.hidden = true; el("inviteSection").scrollIntoView({ behavior: "smooth" }); });
-  function resumeAudio(fromGesture) { if (fromGesture) audioGesture = true; initAudio(); if (audioCtx && audioCtx.state === "running") setBgm(); }
+  function resumeAudio(fromGesture) { if (fromGesture) { audioGesture = true; setupAudioSession(); } initAudio(); if (audioCtx && audioCtx.state === "running") setBgm(); }
+  setupAudioSession();
   document.addEventListener("pointerdown", function () { resumeAudio(true); }, { capture: true });
   document.addEventListener("touchstart", function () { resumeAudio(true); }, { capture: true, passive: true });
   document.addEventListener("touchend", function () { resumeAudio(true); }, { capture: true, passive: true });
