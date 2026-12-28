@@ -23,10 +23,10 @@ node server.js
 
 只改 `public/config.js`：
 
-- `groomName` / `brideName`：新郎新娘中文名
-- `dateText` / `weekText` / `sessionText` / `startTimeText`：2027-05-02 晚宴，开席时间待填
-- `venueText` / `addressText`：桐乡市平家门场地名与详细地址，同时用于微信内置地图的标题和地址
-- `locationLat` / `locationLng`：微信内「微信地图导航」（`wx.openLocation`）使用的 GCJ-02 经纬度；当前 `30.63074 / 120.56432` 是桐乡市区的临时占位坐标，拿到宴席实际定位后替换
+- `groomName` / `brideName`：新郎平叶超 / 新娘毛丽真
+- `dateText` / `weekText` / `sessionText` / `startTimeText`：2027-05-02 晚宴，18:18 开席
+- `venueText` / `addressText`：桐乡市平家门 · 麦田宴席（`venueText` 同时用于微信内置地图标题，`addressText` 用于地址）
+- `locationLat` / `locationLng`：微信内「微信地图导航」（`wx.openLocation`）使用的经纬度，来自高德 `dlat=30.523328` / `dlon=120.587818`（GCJ-02，与微信 `openLocation` 一致，无需转换）
 - `photoSrc`：单张填 `"assets/photo-1.webp"`；多张轮播填数组 `["assets/photo-1.webp", "assets/photo-2.webp"]`，相框按 4:3 居中裁剪；照片建议 WebP/JPEG，避免直接用大 PNG
 
 ## 页面设计与素材
@@ -70,7 +70,7 @@ node server.js
 
 ## 上线前待办
 
-- [ ] 填 `config.js` 里的中英文名、准确开席时间、平家门具体地址，并把 `locationLat` / `locationLng` 从临时桐乡市区坐标换成宴席实际 GCJ-02 经纬度
+- [x] 婚礼信息已填：平叶超 & 毛丽真、18:18 开席、桐乡市平家门 · 麦田宴席、高德 GCJ-02 坐标 `30.523328 / 120.587818`
 - [x] 四张真实婚纱照已压缩为 WebP q85（保留原尺寸 870–890px 宽）放入 `public/assets/photo-1.webp`～`photo-4.webp`，合计约 146KB（原 PNG 约 2.85MB，省约 95%），`config.js` 的 `photoSrc` 已配成四图轮播；旧 PNG 原图与临时文件已删除，照片只以 WebP 为准
 - [x] 设置强口令环境变量 `ADMIN_TOKEN`，不要用默认值（生产在 `/etc/wedding-invite.env`）
 - [x] 部署到 ECS 并配置 `https://wedding.impyc.cn` 与 HTTPS 证书
@@ -84,4 +84,4 @@ node server.js
 - 微信昵称一键填入：微信内「上榜 / 祝福」表单显示「一键取微信名」按钮，点击走 `snsapi_userinfo` 网页授权（测试号后台需把 `wedding.impyc.cn` 配到「网页授权获取用户基本信息 / 网页授权域名」，正式号需已认证服务号）；授权回调带 `code` 回本站后由 `GET /api/wx-oauth/userinfo?code=` 在服务端用 AppID/Secret 换 `sns/userinfo` 昵称，前端 `rememberName()` 自动同步两个输入框并写 `localStorage.weddingName`，同时用 `history.replaceState` 清掉 URL 上的 `code/state`；从通关结算区发起时返回后恢复上次成绩区，授权跳转用 `location.replace` 少留历史记录。首次授权需用户在微信授权页点「允许」，之后本机已记住昵称无需再点。
 - 授权跳转过场与回跳定位：`index.html` 的 `<head>` 内联 `#oauthSplash` 像素卡带遮罩样式与首帧脚本，回跳 URL 的 `state` 匹配 `sessionStorage.wxOAuthState` 时在 body 解析前就挂 `html.oauth-pending`，首帧直接显示 FC 像素爱心遮罩，避免授权页回跳闪一下原页；`setOAuthSplash()` 负责 200ms 淡出，淡出时不挡点击且释放滚动锁。微信内页面加载即预取 `/api/wx-oauth/config`（`getWxOAuthConfig()` 缓存，失败下次点击可重试），点击昵称按钮立即保存当前 `scrollY`、相对结算区/请柬区顶部的偏移和结算区显隐到 `sessionStorage`，再 `location.replace` 去授权；回跳后 `finishToTarget()` 按需用 `weddingLastScore` 恢复成绩区，并按目标区当前布局瞬时滚回原精确位置（不再跳到区顶部），等待期间旧的请柬自动滚动也不会触发；`pageshow(persisted)` 兜底处理取消/返回。全流程除 200ms 淡出无人为延时，耗时主要来自微信授权页往返及服务端顺序调用微信 token/userinfo 两个接口。已有本地 `weddingName` 时两个昵称按钮弱化为白底「重新获取」(`.is-refresh`)，清空昵称或首次访问仍是「一键取微信名」。
 - 排行榜弹窗：通关后自动落请柬、看不到结算区榜单时，可从封面「查看请柬」旁的「查看排行」或请柬页操作区打开 `#rankModal`；弹窗复用 `renderLeaderboard()` 同一份 `scores`（结算区 `#leaderboard` 与弹窗 `#rankModalList` 同步），支持长榜内部滚动、空榜、加载失败提示、点遮罩/Esc/× 关闭，开弹窗时刷新 `/api/state` 并在关闭后保持原滚动位置与焦点；请柬页 `.action-sub` 移除「复制地址」后为 2 列 3 按钮：`分享给朋友` + `再来一次` 并排，`查看排行` 占整行，320px 不挤爆。
-- 地图导航：只保留微信内置地图入口，高德/百度与「复制地址」按钮均已移除。微信内 JS-SDK 就绪且 `config.js` 的 `locationLat/locationLng` 有效时显示全宽「微信地图导航」按钮（`#actionMain` / `#navWeChat`），点击调用 `wx.openLocation` 打开微信内置地图（传入 `venueText`、`addressText`、`scale:16`，GCJ-02 坐标）；`wx.config` 的 `jsApiList` 已加入 `openLocation`，`wx.ready` 同时保留分享设置。SDK 尚在校验时点击提示稍后再点；`openLocation` 失败提示「微信地图没打开，请稍后再试」，用户主动取消不报错；JS-SDK 配置失败、坐标缺失或非微信环境会隐藏地图入口，页面信息栏仍展示详细地址。当前 `locationLat/locationLng` 是桐乡市区临时占位坐标，拿到实际宴席定位后替换。已用 Edge 无头 390×844 微信 UA + mock jweixin 验证地图链路 30 项，并复验四张 WebP 轮播加载与 320px 三按钮布局。
+- 地图导航：只保留微信内置地图入口，高德/百度与「复制地址」按钮均已移除。微信内 JS-SDK 就绪且 `config.js` 的 `locationLat/locationLng` 有效时显示全宽「微信地图导航」按钮（`#actionMain` / `#navWeChat`），点击调用 `wx.openLocation` 打开微信内置地图（传入 `venueText`、`addressText`、`scale:16`，GCJ-02 坐标）；`wx.config` 的 `jsApiList` 已加入 `openLocation`，`wx.ready` 同时保留分享设置。SDK 尚在校验时点击提示稍后再点；`openLocation` 失败提示「微信地图没打开，请稍后再试」，用户主动取消不报错；JS-SDK 配置失败、坐标缺失或非微信环境会隐藏地图入口，页面信息栏仍展示详细地址。`locationLat/locationLng` 已按高德 GCJ-02 坐标 `30.523328 / 120.587818` 填入（与微信 `openLocation` 一致）。已用 Edge 无头 390×844 微信 UA + mock jweixin 验证地图链路 30 项，并复验四张 WebP 轮播加载与 320px 三按钮布局。
