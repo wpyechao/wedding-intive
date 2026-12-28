@@ -1120,6 +1120,26 @@ html.rank-open body { overflow: hidden; }
 
 .intel-row:first-child { border-top: 0; }
 
+.intel-row-link { cursor: pointer; }
+.intel-row-link:active { background: var(--paper); }
+
+.intel-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding: 2px 5px;
+  border: 2px solid var(--ink);
+  background: var(--gold-hi);
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+
+.intel-go .px-icon { width: 11px; height: 11px; }
+
 .intel-icon {
   display: grid;
   place-items: center;
@@ -1152,14 +1172,6 @@ html.rank-open body { overflow: hidden; }
 #dateText { font-size: 17px; line-height: 1.45; white-space: pre-line; text-wrap: balance; }
 #startTimeText { color: var(--brick-ink); }
 #venueText { font-size: 17px; }
-
-#addressText {
-  color: #33261c;
-  font-size: 13px;
-  font-weight: 400;
-  font-synthesis: none;
-  line-height: 1.7;
-}
 
 .invite-actions {
   position: relative;

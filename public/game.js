@@ -664,7 +664,6 @@
   setText("dateText", [W.dateText, [W.weekText, W.sessionText].filter(Boolean).join(" · ")].filter(Boolean).join("\n"));
   setText("startTimeText", W.startTimeText);
   setText("venueText", W.venueText);
-  setText("addressText", W.addressText);
   var pageTitle = W.shareTitle || document.title;
   var pageDesc = W.shareDesc || "";
   document.title = pageTitle;
@@ -892,8 +891,8 @@
     var show = !!(isWeChat && hasMapCoords() && !wxSdkError && window.wx && typeof window.wx.openLocation === "function");
     main.hidden = !show;
   }
-  el("navWeChat").addEventListener("click", function () {
-    if (!isWeChat) return;
+  function openWeddingMap() {
+    if (!isWeChat) { inviteMsg("请分享到微信里打开，再点地点即可微信地图导航"); return; }
     if (!wxSdkReady) { inviteMsg(wxSdkError ? "微信地图暂时不可用，请稍后再试" : "微信地图正在加载，请稍后再点"); return; }
     if (!hasMapCoords() || !window.wx || typeof window.wx.openLocation !== "function") { inviteMsg("微信地图位置还没配好，请稍后再试"); return; }
     window.wx.openLocation({
@@ -909,6 +908,11 @@
         inviteMsg("微信地图没打开，请稍后再试");
       }
     });
+  }
+  el("navWeChat").addEventListener("click", openWeddingMap);
+  el("venueNav").addEventListener("click", openWeddingMap);
+  el("venueNav").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); openWeddingMap(); }
   });
   syncWeChatNav();
   var oauthBusy = false, oauthHideTimer = null;
