@@ -653,6 +653,7 @@
   setMeta('meta[itemprop="name"]', pageTitle);
   setMeta('meta[itemprop="description"]', pageDesc);
   // 微信 JS-SDK 自定义分享（聊天 + 朋友圈）；后端未配置公众号时返回 503，前端静默跳过走 og 卡片兜底。
+  var wxSdkReady = false, wxSdkError = false;
   if (isWeChat && window.wx) {
     var shareUrl = location.href.split("#")[0];
     var shareImg = location.origin + "/assets/share-cover.png";
@@ -666,16 +667,20 @@
           timestamp: sig.timestamp,
           nonceStr: sig.nonceStr,
           signature: sig.signature,
-          jsApiList: ["updateAppMessageShareData", "updateTimelineShareData"]
+          jsApiList: ["updateAppMessageShareData", "updateTimelineShareData", "openLocation"]
         });
         wx.ready(function () {
+          wxSdkReady = true;
+          wxSdkError = false;
           var appData = { title: pageTitle, desc: pageDesc, link: shareUrl, imgUrl: shareImg };
           var tlData = { title: pageTitle + "｜" + (pageDesc.split("——")[0] || ""), link: shareUrl, imgUrl: shareImg };
           if (wx.updateAppMessageShareData) wx.updateAppMessageShareData(appData);
           else if (wx.onMenuShareAppMessage) wx.onMenuShareAppMessage(appData);
           if (wx.updateTimelineShareData) wx.updateTimelineShareData(tlData);
           else if (wx.onMenuShareTimeline) wx.onMenuShareTimeline(tlData);
+          syncWeChatNav();
         });
+        wx.error(function () { wxSdkReady = false; wxSdkError = true; syncWeChatNav(); });
       })
       .catch(function () {});
   }
@@ -848,11 +853,46 @@
     probe(requested, build);
   }
   initPhotoCarousel();
-  var q = encodeURIComponent(W.mapQuery || W.addressText || "");
-  el("navAmap").href = "https://uri.amap.com/search?keyword=" + q + "&city=%E6%A1%90%E4%B9%A1%E5%B8%82";
-  el("navBaidu").href = "https://map.baidu.com/search/" + q;
   function inviteMsg(t) { el("inviteMsg").textContent = t || ""; }
+  function hasMapCoords() {
+    if (W.locationLat === "" || W.locationLng === "" || W.locationLat == null || W.locationLng == null) return false;
+    var lat = Number(W.locationLat), lng = Number(W.locationLng);
+    return isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
+  }
+  function syncWeChatNav() {
+    var main = el("actionMain");
+    if (!main) return;
+    var show = !!(isWeChat && hasMapCoords() && !wxSdkError && window.wx && typeof window.wx.openLocation === "function");
+    main.hidden = !show;
+  }
+  el("navWeChat").addEventListener("click", function () {
+    if (!isWeChat) return;
+    if (!wxSdkReady) { inviteMsg(wxSdkError ? "微信地图暂时不可用，可以先复制地址" : "微信地图正在加载，请稍后再点"); return; }
+    if (!hasMapCoords() || !window.wx || typeof window.wx.openLocation !== "function") { inviteMsg("微信地图位置还没配好，可以先复制地址"); return; }
+    window.wx.openLocation({
+      latitude: Number(W.locationLat),
+      longitude: Number(W.locationLng),
+      name: W.venueText || "婚礼地点",
+      address: W.addressText || W.venueText || "",
+      scale: 16,
+      success: function () { inviteMsg(""); },
+      fail: function (res) {
+        var msg = (res && res.errMsg) || "";
+        if (msg.indexOf("cancel") >= 0) return;
+        inviteMsg("微信地图没打开，可以先复制地址");
+      }
+    });
+  });
+  syncWeChatNav();
   var oauthBusy = false, oauthHideTimer = null;
+  var wxOAuthConfigPromise = null;
+  function getWxOAuthConfig() {
+    if (wxOAuthConfigPromise) return wxOAuthConfigPromise;
+    wxOAuthConfigPromise = fetch("/api/wx-oauth/config")
+      .then(function (r) { if (!r.ok) throw new Error("config " + r.status); return r.json(); })
+      .catch(function () { wxOAuthConfigPromise = null; return null; });
+    return wxOAuthConfigPromise;
+  }
   function setOAuthSplash(show, text) {
     var root = document.documentElement;
     var splash = document.getElementById("oauthSplash");
@@ -881,6 +921,21 @@
     root.style.scrollBehavior = "auto";
     try { node.scrollIntoView({ block: "start" }); } finally { root.style.scrollBehavior = prev; }
   }
+  function jumpToY(y) {
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    try { window.scrollTo(0, Math.max(0, y)); } finally { root.style.scrollBehavior = prev; }
+  }
+  function saveOAuthScroll(target) {
+    try {
+      var y = Math.round(window.scrollY || window.pageYOffset || 0);
+      var node = target === "score" ? el("scoreSection") : el("inviteSection");
+      sessionStorage.setItem("wxOAuthScrollY", String(y));
+      sessionStorage.setItem("wxOAuthRelY", String(node ? Math.round(-node.getBoundingClientRect().top) : y));
+      sessionStorage.setItem("wxOAuthScoreOpen", el("scoreSection").hidden ? "0" : "1");
+    } catch (e) {}
+  }
   var scoreNameInput = el("scoreName"), danmakuNameInput = el("danmakuName");
   function refreshWxNameButtons() {
     var saved = "";
@@ -905,12 +960,12 @@
     if (!isWeChat) { showNameMsg(target, "请在微信中打开后再取微信昵称"); return; }
     if (oauthBusy) return;
     oauthBusy = true;
+    saveOAuthScroll(target);
     showNameMsg(target, "");
     setOAuthSplash(true, "正在穿过水管去取微信昵称…");
-    fetch("/api/wx-oauth/config")
-      .then(function (r) { return r.ok ? r.json() : null; })
+    getWxOAuthConfig()
       .then(function (cfg) {
-        if (!cfg || !cfg.appId) { oauthBusy = false; setOAuthSplash(false); showNameMsg(target, "微信昵称授权暂未配置好"); return; }
+        if (!cfg || !cfg.appId) { wxOAuthConfigPromise = null; oauthBusy = false; setOAuthSplash(false); showNameMsg(target, "微信昵称授权暂未配置好"); return; }
         var state = Math.random().toString(36).slice(2) + Date.now().toString(36);
         sessionStorage.setItem("wxOAuthState", state);
         sessionStorage.setItem("wxOAuthReturn", target);
@@ -935,7 +990,16 @@
     oauthBusy = false;
     setOAuthSplash(true, "正在取回微信昵称…");
     var target = "danmaku";
-    try { target = sessionStorage.getItem("wxOAuthReturn") || "danmaku"; sessionStorage.removeItem("wxOAuthState"); sessionStorage.removeItem("wxOAuthReturn"); } catch (e) {}
+    var savedScrollY = null, savedRelY = null, savedScoreOpen = false;
+    try {
+      target = sessionStorage.getItem("wxOAuthReturn") || "danmaku";
+      var rawY = sessionStorage.getItem("wxOAuthScrollY");
+      var rawRel = sessionStorage.getItem("wxOAuthRelY");
+      if (rawY !== null && rawY !== "" && isFinite(Number(rawY))) savedScrollY = Math.max(0, Number(rawY));
+      if (rawRel !== null && rawRel !== "" && isFinite(Number(rawRel))) savedRelY = Number(rawRel);
+      savedScoreOpen = sessionStorage.getItem("wxOAuthScoreOpen") === "1";
+      ["wxOAuthState", "wxOAuthReturn", "wxOAuthScrollY", "wxOAuthRelY", "wxOAuthScoreOpen"].forEach(function (k) { sessionStorage.removeItem(k); });
+    } catch (e) {}
     function cleanUrl() {
       var u = new URL(location.href);
       u.searchParams.delete("code"); u.searchParams.delete("state");
@@ -943,8 +1007,15 @@
     }
     function finishToTarget() {
       setOAuthSplash(false);
-      if (target === "score") { if (!restoreLastScore()) el("scoreSection").hidden = false; jumpToNode(el("scoreSection")); }
-      else { jumpToNode(el("inviteSection")); }
+      if (savedScoreOpen || target === "score") {
+        if (!restoreLastScore()) el("scoreSection").hidden = false;
+      }
+      var node = target === "score" ? el("scoreSection") : el("inviteSection");
+      var y = null;
+      if (savedRelY !== null && node) y = node.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) + savedRelY;
+      else if (savedScrollY !== null) y = savedScrollY;
+      if (y !== null) jumpToY(y);
+      else jumpToNode(node);
     }
     if (!code) { cleanUrl(); showNameMsg(target, "微信授权未完成，可再点一次按钮"); finishToTarget(); return; }
     fetch("/api/wx-oauth/userinfo?code=" + encodeURIComponent(code))
@@ -967,6 +1038,9 @@
     btn.addEventListener("click", function () { startWxOAuth(pair[1]); });
   });
   refreshWxNameButtons();
+  if (isWeChat) {
+    try { if (!sessionStorage.getItem("wxOAuthState")) getWxOAuthConfig(); } catch (e) { getWxOAuthConfig(); }
+  }
   function fallbackCopy(txt) { var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); }
   el("copyAddrBtn").addEventListener("click", function () {
     var txt = (W.addressText || "") + " " + (W.dateText || "");

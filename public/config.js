@@ -10,7 +10,8 @@ window.WEDDING = {
   startTimeText: "开席时间待填", // 待填：如 17:58
   venueText: "桐乡市平家门 · 乡下宴席",
   addressText: "浙江省嘉兴市桐乡市平家门（具体宴席地址待填）",
-  mapQuery: "桐乡市平家门",
+  locationLat: 30.63074, // 微信地图导航纬度（GCJ-02，临时占位：桐乡市区），上线前换成宴席实际位置
+  locationLng: 120.56432, // 微信地图导航经度（GCJ-02，临时占位：桐乡市区），上线前换成宴席实际位置
   inviteTitle: "我们结婚啦！",
   inviteCopy: "欢迎来喝喜酒！",
   photoSrc: ["assets/photo-1.png", "assets/photo-2.png", "assets/photo-3.png", "assets/photo-4.png"], // 多张轮播；单张写字符串
