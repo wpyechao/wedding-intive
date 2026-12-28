@@ -13,6 +13,17 @@ const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "wedding2027"; // 上线前务必
 
 const BANNED = ["http", "www.", "赌博", "博彩", "代开发票", "加微信", "vx:", "qq:"];
 const lastDanmakuAt = new Map();
+const BUILTIN_DANMAKU = [
+  { name: "二姨", text: "吃好喝好，不见不散！" },
+  { name: "小满", text: "天长地久，永远热恋！" },
+  { name: "大鹏", text: "早生贵子，幸福美满！" },
+  { name: "圆圆", text: "郎才女貌，天生一对！" },
+  { name: "阿明", text: "终于等到喝喜酒啦！" },
+  { name: "小桐", text: "新婚快乐！百年好合！" }
+].map((d, i, arr) => ({ id: "builtin-" + (i + 1), name: d.name, text: d.text, createdAt: Date.now() - (arr.length - i) * 60000, builtin: true }));
+function withBuiltins(list) {
+  return BUILTIN_DANMAKU.concat(list.slice(-120));
+}
 
 function loadData() {
   try {
@@ -75,7 +86,11 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   try {
     if (req.method === "GET" && p === "/api/state") {
-      return sendJson(res, 200, { scores: sortedScores(), danmaku: db.danmaku.slice(-120) });
+      return sendJson(res, 200, { scores: sortedScores(), danmaku: withBuiltins(db.danmaku) });
+    }
+    if (req.method === "POST" && p === "/api/admin/verify") {
+      if ((req.headers["x-admin-token"] || "") !== ADMIN_TOKEN) return sendJson(res, 403, { error: "管理员口令不对" });
+      return sendJson(res, 200, { ok: true });
     }
     if (req.method === "POST" && p === "/api/score") {
       const b = await readBody(req);
@@ -106,14 +121,16 @@ const server = http.createServer(async (req, res) => {
       const entry = { id: crypto.randomUUID(), name, text, createdAt: now };
       db.danmaku.push(entry); if (db.danmaku.length > 500) db.danmaku = db.danmaku.slice(-500);
       save();
-      return sendJson(res, 201, { entry, danmaku: db.danmaku.slice(-120) });
+      return sendJson(res, 201, { entry, danmaku: withBuiltins(db.danmaku) });
     }
     if (req.method === "DELETE" && p.startsWith("/api/danmaku/")) {
       if ((req.headers["x-admin-token"] || "") !== ADMIN_TOKEN) return sendJson(res, 403, { error: "管理员口令不对" });
       const id = decodeURIComponent(p.slice("/api/danmaku/".length));
+      if (BUILTIN_DANMAKU.some((d) => d.id === id)) return sendJson(res, 400, { error: "内置弹幕不可删除" });
       db.danmaku = db.danmaku.filter((d) => d.id !== id); save();
-      return sendJson(res, 200, { ok: true, danmaku: db.danmaku.slice(-120) });
+      return sendJson(res, 200, { ok: true, danmaku: withBuiltins(db.danmaku) });
     }
+    if (req.method === "GET" && (p === "/admin" || p === "/admin/")) return serveStatic(req, res, "/admin.html");
     if (req.method === "GET") return serveStatic(req, res, p);
     res.writeHead(405); res.end("Method Not Allowed");
   } catch (e) {

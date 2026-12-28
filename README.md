@@ -27,7 +27,8 @@ node server.js
 - 配色取自游戏画面：天蓝 `#5c94fc`、砖红 `#c84c0c/#e2703a`、金 `#f8b800/#ffd23e`、管绿 `#00a800/#80d010`、纸底 `#fff6dd`、黑 `#111111`，粉色只给新娘与爱心。
 - 所有图标为内联像素 SVG symbol（`public/index.html` 顶部），无 Emoji、无外部 CDN；`public/favicon.svg` 是像素蘑菇。
 - 请柬占位图 `public/assets/couple-photo.svg` 为纯像素新人场景；真实照片加载失败/未放置时会回退到该占位图，并显示“相片冲洗中”。该 404 属于预期占位探测。
-- 管理员入口折叠在页面底部 `<details>` 中，展开后输入口令并“开启管理”即可看到弹幕删除按钮。
+- 管理入口不在公开页显示；直接访问 `/admin`（或 `/admin/`）进入独立弹幕管理页，输入口令后才会显示弹幕列表与删除按钮；内置弹幕只显示“内置”标签、不可删除。
+- 内置 6 条默认祝福弹幕（定义在 `server.js` 的 `BUILTIN_DANMAKU`），所有访客打开即可看到并参与飘屏；内置弹幕不写入 `data.json`，管理员也不能删除。改文案直接编辑该数组后重启即可。
 
 页面外壳重设计不动游戏 canvas 内画面与玩法；`public/game.js` 只调整了展示文案、音乐按钮图标状态与婚期换行格式。`DESIGN.md` 记录了本次落地的视觉系统。
 
@@ -49,7 +50,8 @@ node server.js
 - `GET /api/state`：排行榜 + 弹幕
 - `POST /api/score`：提交通关分数（`name, coins, mushrooms, falls, remaining, perfect, score`）
 - `POST /api/danmaku`：发弹幕（昵称可空，文字≤30 字，服务端限流 5 秒一条，过滤链接/手机号）
-- `DELETE /api/danmaku/:id`：带请求头 `x-admin-token` 删除弹幕；口令为环境变量 `ADMIN_TOKEN`，未设置时默认 `wedding2027`，上线前务必修改
+- `POST /api/admin/verify`：校验管理口令（请求头 `x-admin-token`），通过返回 200，口令不对返回 403；`/admin` 页面使用该接口登录
+- `DELETE /api/danmaku/:id`：带请求头 `x-admin-token` 删除真实弹幕（内置弹幕返回 400“内置弹幕不可删除”）；管理口令为环境变量 `ADMIN_TOKEN`，未设置时默认 `wedding2027`，上线前务必修改
 
 ## 上线前待办
 

@@ -51,23 +51,59 @@
     if (x >= RAMP_X && x < RAMP_X + RAMP_W) return GROUND_Y - RAMP_H * (x - RAMP_X) / RAMP_W;
     return GROUND_Y;
   }
-  var PAL = { R: "#e7402e", S: "#ffcf9e", B: "#6b3a12", K: "#222222", U: "#2456d6", W: "#ffffff", Y: "#ffd23e", P: "#ff8fab", p: "#ff5d8f", G: "#2fae4e", V: "#dff3ff" };
-  var GROOM_BODY = ["....RRRRRR....", "...RRRRRRRRRR.", "..BBBBSSSSSS..", "..BSKSSSSKSS..", "..SSSSSSSSSS..", "...KKKKKKKK...", "..WWWWWWWWWWW.", ".SSWWRKKRWWSS.", ".SS.WWWWWW....", "....UUUUUU....", "...UUUUUUUU..."];
-  var GROOM_LEGS = { runA: ["...UUU..UUU...", "...UUU...UUU..", "..BBBB....BBB."], runB: ["....UUUUUU....", "....UUUUUU....", "...BBBBBBB...."], jump: ["...UUUUUUU....", "..UUU...UUU...", ".BBBB.....BBB."] };
-  var BRIDE_BODY = ["...Y..YY..Y...", "..YYYYYYYYYY..", "..YSSSSSSSSYV.", "..SSKSSSSKS.V.", "..SSSSSSSS..V.", "...SSSSSS...V.", "..PPPPPPPP..G.", ".PPPWPPWPpPGR.", ".PPPPPPPPPPpP.", "PPPPPPPPPPPPP.", "PPPPPPPPPPPPP.", "PPpPPPPPPpPPP."];
-  var BRIDE_LEGS = { runA: ["PPPPPPPPPPPPP.", "PPP.PPPPPP.PP.", "PP...PPPP...PP"], runB: ["PPPPPPPPPPPPP.", "PPPPPPPPPPPPP.", "PPPPPPPPPPPPP."], jump: ["PPPPPPPPPPPPP.", "PPP.PPPPPP.PP.", "PP..PPPPP..PP."] };
+  var PAL = { R: "#e7402e", S: "#ffcf9e", B: "#6b3a12", K: "#222222", U: "#2456d6", W: "#ffffff", Y: "#ffd23e", P: "#ff8fab", p: "#ff5d8f", G: "#2fae4e", V: "#dff3ff", O: "#d98a1b", N: "#f8b800", L: "#e05a7a" };
+  var GROOM_BODY = [
+    "...RRRRR....",
+    "..RRRRRRRRR.",
+    "..BBBSSSSS..",
+    "..BBSSSSKS..",
+    "..BSSSSSKS..",
+    "..BSSSSSSSSS",
+    "...SSSKKKKK.",
+    "....SSKKKK..",
+    "...RRRRRR...",
+    "..RRRUUURR..",
+    ".RRRUYUYURR.",
+    ".WWRUUUUURWW",
+    "..WUUUUUUW.."
+  ];
+  var GROOM_LEGS = {
+    runA: ["...UUUUUU...", "..UUU..UUU..", ".BBBB...UUU.", ".BBB....BBBB"],
+    runB: ["...UUUUUU...", "..UUU..UUU..", "..UUU..UUU..", ".BBBB..BBBB."],
+    jump: ["...UUUUUU...", "..UUU..UUU..", ".BBBB..BBBB.", ".BBB....BBB."]
+  };
+  var BRIDE_BODY = [
+    "...Y.YY.Y...",
+    "...YYYYYY...",
+    "...NNUUNN...",
+    "..YYYYYYYY..",
+    ".YYSSYYSSYY.",
+    ".YOSSUSUSOY.",
+    ".YOSSSSSSOY.",
+    ".YOSSSSLSOY.",
+    "..YYSSSSYY..",
+    "YPWPPSSPPWPY",
+    "YPWPPUUPPWPY",
+    "YYWPPPPPPWYY",
+    "...pppppp..."
+  ];
+  var BRIDE_LEGS = {
+    runA: ["..PPPPPPPP..", "PpPPPPPPPPpP", "..pp....pp.."],
+    runB: ["..PPPPPPPP..", "PPpPPPPPPpPP", "...pp..pp..."],
+    jump: [".PPPPPPPPPP.", "pPPPPPPPPPPp", "..pp....pp.."]
+  };
   function drawSprite(rows, x, y, scale) {
     for (var r = 0; r < rows.length; r++) { var row = rows[r]; for (var c = 0; c < row.length; c++) { var col = PAL[row[c]]; if (!col) continue; ctx.fillStyle = col; ctx.fillRect(Math.round(x + c * scale), Math.round(y + r * scale), scale, scale); } }
   }
   function drawGroom(x, feetY, pose) {
-    var scale = 3, w = 14 * scale, h = (GROOM_BODY.length + 3) * scale;
+    var scale = 4, w = 12 * scale, legs = GROOM_LEGS[pose] || GROOM_LEGS.runA, h = (GROOM_BODY.length + legs.length) * scale;
     drawSprite(GROOM_BODY, x - w / 2, feetY - h, scale);
-    drawSprite(GROOM_LEGS[pose], x - w / 2, feetY - 3 * scale, scale);
+    drawSprite(legs, x - w / 2, feetY - legs.length * scale, scale);
   }
   function drawBride(x, feetY, pose) {
-    var scale = 3, w = 14 * scale, h = (BRIDE_BODY.length + 3) * scale;
+    var scale = 4, w = 12 * scale, legs = BRIDE_LEGS[pose] || BRIDE_LEGS.runA, h = (BRIDE_BODY.length + legs.length) * scale;
     drawSprite(BRIDE_BODY, x - w / 2, feetY - h, scale);
-    drawSprite(BRIDE_LEGS[pose], x - w / 2, feetY - 3 * scale, scale);
+    drawSprite(legs, x - w / 2, feetY - legs.length * scale, scale);
   }
   var audioCtx = null, musicOn = true, bgmTimer = null, bgmStep = 0, bgmTrack = "", bgmVoices = [];
   var MELODY = [523, 659, 784, 659, 880, 784, 659, 523, 587, 659, 698, 659, 587, 494, 523, 0, 523, 659, 784, 659, 1047, 988, 880, 784, 659, 587, 659, 784, 523, 0, 0, 0];
@@ -277,7 +313,7 @@
       state.x = state.jumpFrom + (state.jumpTo - state.jumpFrom) * u;
       state.y = state.baseY - 4 * state.peak * u * (1 - u);
       qBlocks.forEach(function (q) {
-        if (Math.abs(state.x - (q.x + 20)) <= 28 && state.y - 45 <= q.y + 43) {
+        if (Math.abs(state.x - (q.x + 20)) <= 28 && state.y - 68 <= q.y + 43) {
           q.bump = Math.max(q.bump, 1);
           if (!q.used) {
             q.used = true; state.bonusCoins++; sfxCoin();
@@ -543,7 +579,6 @@
   });
   el("replayBtn").addEventListener("click", function () { el("gameSection").scrollIntoView({ behavior: "smooth" }); setTimeout(startGame, 350); });
   var dmList = [], myEntryId = localStorage.getItem("weddingEntryId") || "";
-  var adminToken = sessionStorage.getItem("weddingAdmin") || "";
   var dmStage = el("danmakuStage");
   function fmtTime(ts) { var d = new Date(ts); function p(n) { return (n < 10 ? "0" : "") + n; } return p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
   function renderLeaderboard(scores) {
@@ -566,7 +601,6 @@
       var tm = document.createElement("span"); tm.className = "dm-time"; tm.textContent = fmtTime(d.createdAt);
       main.appendChild(nm); main.appendChild(tx); main.appendChild(document.createTextNode("  ")); main.appendChild(tm);
       li.appendChild(main);
-      if (adminToken) { var del = document.createElement("button"); del.type = "button"; del.className = "dm-del"; del.textContent = "删除"; del.addEventListener("click", function () { deleteDanmaku(d.id); }); li.appendChild(del); }
       ul.appendChild(li);
     });
   }
@@ -625,22 +659,5 @@
       .catch(function () { el("danmakuMsg").textContent = "网络开小差，稍后再试"; })
       .then(function () { setTimeout(function () { dmBusy = false; }, 5000); });
   }
-  function deleteDanmaku(id) {
-    fetch("/api/danmaku/" + encodeURIComponent(id), { method: "DELETE", headers: { "x-admin-token": adminToken } })
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        if (data.error) { el("danmakuMsg").textContent = data.error; return; }
-        dmList = data.danmaku || dmList; renderDanmakuList();
-        el("danmakuMsg").textContent = "已删除一条弹幕";
-      })
-      .catch(function () { el("danmakuMsg").textContent = "网络开小差"; });
-  }
-  el("adminToggleBtn").addEventListener("click", function () {
-    var v = el("adminToken").value.trim();
-    if (!v) { el("danmakuMsg").textContent = "先填管理员口令"; return; }
-    adminToken = v; sessionStorage.setItem("weddingAdmin", v); renderDanmakuList();
-    el("danmakuMsg").textContent = "管理模式已开启，弹幕旁出现删除按钮";
-  });
-  if (adminToken) el("adminToken").value = adminToken;
   resumeAudio();
 })();

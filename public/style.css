@@ -341,8 +341,8 @@ canvas#gameCanvas {
 }
 
 .cast-mush { width: 20px; height: 20px; }
-.cast-groom { width: 34px; height: 40px; }
-.cast-bride { width: 34px; height: 42px; }
+.cast-groom { width: 28px; height: 40px; }
+.cast-bride { width: 27px; height: 36px; }
 .cast-heart { width: 18px; height: 18px; margin-bottom: 10px; }
 
 .cover-title {
@@ -785,8 +785,8 @@ input:focus {
   margin-bottom: 6px;
 }
 
-.crest-groom { width: 30px; height: 35px; }
-.crest-bride { width: 30px; height: 37px; }
+.crest-groom { width: 25px; height: 35px; }
+.crest-bride { width: 24px; height: 32px; }
 .crest-heart { width: 18px; height: 18px; margin-bottom: 10px; }
 
 .invite-title {
@@ -1116,27 +1116,6 @@ input:focus {
   font-variant-numeric: tabular-nums;
 }
 
-.dm-del {
-  flex: 0 0 auto;
-  min-height: 36px;
-  padding: 4px 8px;
-  border: 2px solid var(--ink);
-  border-radius: 0;
-  background: var(--paper);
-  color: var(--brick-ink);
-  font-family: var(--px-font);
-  font-size: 12px;
-  line-height: 1.3;
-  box-shadow: 0 2px 0 var(--ink);
-  cursor: pointer;
-  appearance: none;
-}
-
-.dm-del:active {
-  transform: translateY(2px);
-  box-shadow: none;
-}
-
 .danmaku-list::-webkit-scrollbar { width: 10px; }
 .danmaku-list::-webkit-scrollbar-track {
   background: var(--paper-2);
@@ -1145,57 +1124,6 @@ input:focus {
 .danmaku-list::-webkit-scrollbar-thumb {
   background: var(--brick);
   border: 2px solid var(--ink);
-}
-
-.admin-box {
-  position: relative;
-  z-index: 1;
-  margin: 22px auto 0;
-  background: var(--paper-2);
-  border: 2px solid var(--line);
-}
-
-.admin-box summary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 10px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.4;
-  list-style: none;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.admin-box summary::-webkit-details-marker { display: none; }
-.admin-box summary .px-icon { width: 15px; height: 15px; }
-.admin-box summary::after { content: "+"; font-size: 14px; line-height: 1; }
-.admin-box[open] summary::after { content: "−"; }
-
-.admin-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px 10px;
-}
-
-.admin-row input {
-  flex: 1 1 auto;
-  min-height: 44px;
-  padding: 8px 10px;
-  font-size: 14px;
-}
-
-.admin-row .big-btn {
-  flex: 0 0 auto;
-  min-height: 44px;
-  padding: 8px 10px;
-  font-size: 13px;
-  box-shadow: 0 3px 0 var(--ink);
 }
 
 .footer-note {
@@ -1270,6 +1198,5 @@ input:focus {
   .names .heart { animation: none; }
   .big-btn,
   .icon-btn,
-  .quick-phrases button,
-  .dm-del { transition: none; }
+  .quick-phrases button { transition: none; }
 }
