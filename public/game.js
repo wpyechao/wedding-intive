@@ -585,7 +585,9 @@
   stage.addEventListener("pointerdown", function (e) { if (state.mode === "cover" || !coverOverlay.hidden) return; e.preventDefault(); pressJump(); });
   canvas.addEventListener("touchstart", function (e) { e.preventDefault(); }, { passive: false });
   window.addEventListener("keydown", function (e) {
+    if (e.code === "Escape" && !el("rankModal").hidden) { closeRankModal(); return; }
     if (e.code !== "Space") return;
+    if (!el("rankModal").hidden) return;
     var tag = (e.target && e.target.tagName) || "";
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON") return;
     e.preventDefault();
@@ -603,15 +605,29 @@
   document.addEventListener("click", function () { resumeAudio(true); }, { capture: true });
   document.addEventListener("keydown", function () { resumeAudio(true); }, { capture: true });
   document.addEventListener("WeixinJSBridgeReady", function () { resumeAudio(false); }, false);
-  window.addEventListener("pageshow", function () { resumeAudio(false); });
+  window.addEventListener("pageshow", function (e) {
+    resumeAudio(false);
+    if (!e.persisted) return;
+    var hasPendingOAuth = false;
+    try {
+      var pageState = new URLSearchParams(location.search).get("state") || "";
+      var savedOAuthState = sessionStorage.getItem("wxOAuthState") || "";
+      hasPendingOAuth = !!(pageState && savedOAuthState && pageState === savedOAuthState);
+    } catch (err) {}
+    if (hasPendingOAuth) handleWxOAuthCallback();
+    else if (oauthBusy) { oauthBusy = false; setOAuthSplash(false); }
+  });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) resumeAudio(false); });
   if (window.WeixinJSBridge) resumeAudio(false);
   if (clearedBefore) {
     el("startBtn").textContent = "再来一次";
     el("clearedHint").hidden = false;
-    var pendingOAuthReturn = "";
-    try { pendingOAuthReturn = sessionStorage.getItem("wxOAuthReturn") || ""; } catch (e) {}
-    if (pendingOAuthReturn !== "score") setTimeout(function () { el("inviteSection").scrollIntoView(); }, 150);
+    var pendingOAuthState = "";
+    try { pendingOAuthState = sessionStorage.getItem("wxOAuthState") || ""; } catch (e) {}
+    var pageOAuthState = new URLSearchParams(location.search).get("state") || "";
+    if (!(pendingOAuthState && pageOAuthState === pendingOAuthState)) {
+      setTimeout(function () { el("inviteSection").scrollIntoView(); }, 150);
+    }
   }
   updateHud();
   function setText(id, v) { var n = el(id); if (n && v) n.textContent = v; }
@@ -663,40 +679,252 @@
       })
       .catch(function () {});
   }
-  var photo = el("couplePhoto"), photoCap = el("photoPlaceholder");
-  if (W.photoSrc) {
-    var probe = new Image();
-    probe.onload = function () { photo.src = W.photoSrc; photoCap.hidden = true; };
-    probe.onerror = function () { photo.src = "assets/couple-photo.svg"; photoCap.hidden = false; };
-    probe.src = W.photoSrc;
+  function initPhotoCarousel() {
+    var mat = el("photoMat"), track = el("photoTrack"), cap = el("photoPlaceholder");
+    if (!mat || !track) return;
+    var prev = el("photoPrev"), next = el("photoNext"), dots = el("photoDots"), counter = el("photoCounter");
+    var raw = Array.isArray(W.photoSrc) ? W.photoSrc : (W.photoSrc ? [W.photoSrc] : []);
+    var requested = raw.map(function (src) { return typeof src === "string" ? src.trim() : ""; }).filter(Boolean);
+    var count = 0, index = 0, press = null, lastX = 0, lastT = 0, velocity = 0, autoTimer = null;
+    var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function width() { return mat.clientWidth || 1; }
+    function setOffset(x, animate) {
+      track.classList.toggle("is-animating", !!animate);
+      track.style.transform = "translate3d(" + x + "px, 0, 0)";
+    }
+    function updateUi() {
+      if (counter) counter.textContent = count > 1 ? (index + 1) + " / " + count : "";
+      if (dots) {
+        for (var i = 0; i < dots.children.length; i++) {
+          if (i === index) dots.children[i].setAttribute("aria-current", "true");
+          else dots.children[i].removeAttribute("aria-current");
+        }
+      }
+    }
+    function stopAuto() { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } }
+    function restartAuto() {
+      stopAuto();
+      if (count < 2 || reduceMotion) return;
+      autoTimer = setTimeout(function () {
+        autoTimer = null;
+        if (document.hidden || (press && press.active)) { restartAuto(); return; }
+        var modal = el("rankModal");
+        if (modal && !modal.hidden) { restartAuto(); return; }
+        goTo(index + 1, true);
+      }, 5000);
+    }
+    function goTo(target, animate) {
+      if (count < 2) return;
+      index = ((target % count) + count) % count;
+      setOffset(-index * width(), animate !== false);
+      updateUi();
+      restartAuto();
+    }
+    function makeSlide(src, i) {
+      var slide = document.createElement("div");
+      slide.className = "photo-slide";
+      if (count > 1) {
+        slide.setAttribute("role", "group");
+        slide.setAttribute("aria-roledescription", "幻灯片");
+        slide.setAttribute("aria-label", "第 " + (i + 1) + " 张，共 " + count + " 张");
+      }
+      var img = document.createElement("img");
+      img.src = src;
+      img.alt = count > 1 ? "新人合照 " + (i + 1) : "新人合照";
+      img.draggable = false;
+      slide.appendChild(img);
+      return slide;
+    }
+    function showFallback() {
+      stopAuto();
+      count = 0; index = 0; press = null;
+      mat.classList.remove("has-multi", "is-dragging");
+      track.classList.remove("is-animating");
+      track.innerHTML = "";
+      var img = document.createElement("img");
+      img.id = "couplePhoto"; img.src = "assets/couple-photo.svg"; img.alt = "新人合照"; img.draggable = false;
+      var slide = document.createElement("div"); slide.className = "photo-slide"; slide.appendChild(img); track.appendChild(slide);
+      track.style.transform = "translate3d(0px, 0, 0)";
+      if (cap) cap.hidden = false;
+      if (prev) prev.hidden = true;
+      if (next) next.hidden = true;
+      if (dots) { dots.hidden = true; dots.innerHTML = ""; }
+      if (counter) { counter.hidden = true; counter.textContent = ""; }
+    }
+    function build(sources) {
+      count = sources.length;
+      if (!count) { showFallback(); return; }
+      track.innerHTML = "";
+      sources.forEach(function (src, i) { track.appendChild(makeSlide(src, i)); });
+      if (cap) cap.hidden = true;
+      var multi = count > 1;
+      mat.classList.toggle("has-multi", multi);
+      if (prev) prev.hidden = !multi;
+      if (next) next.hidden = !multi;
+      if (dots) {
+        dots.hidden = !multi;
+        dots.innerHTML = "";
+        if (multi) {
+          sources.forEach(function (_, i) {
+            var dot = document.createElement("button");
+            dot.type = "button"; dot.className = "photo-dot"; dot.setAttribute("aria-label", "查看第 " + (i + 1) + " 张照片");
+            dot.addEventListener("click", function () { goTo(i, true); });
+            dots.appendChild(dot);
+          });
+        }
+      }
+      if (counter) counter.hidden = !multi;
+      index = 0;
+      setOffset(0, false);
+      updateUi();
+      requestAnimationFrame(function () { if (count > 1) setOffset(-index * width(), false); });
+      restartAuto();
+    }
+    function probe(list, done) {
+      if (!list.length) { done([]); return; }
+      var ok = [], left = list.length;
+      list.forEach(function (src, i) {
+        var img = new Image();
+        function finish(valid) {
+          if (valid) ok[i] = true;
+          left--;
+          if (left) return;
+          done(list.filter(function (_, j) { return ok[j]; }));
+        }
+        img.onload = function () { finish(true); };
+        img.onerror = function () { finish(false); };
+        img.src = src;
+      });
+    }
+    if (prev) prev.addEventListener("click", function () { goTo(index - 1, true); });
+    if (next) next.addEventListener("click", function () { goTo(index + 1, true); });
+    track.addEventListener("pointerdown", function (e) {
+      if (count < 2 || (e.pointerType === "mouse" && e.button !== 0)) return;
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY, base: -index * width(), active: false };
+      lastX = e.clientX; lastT = performance.now(); velocity = 0;
+    });
+    track.addEventListener("pointermove", function (e) {
+      if (!press || e.pointerId !== press.id) return;
+      var dx = e.clientX - press.x, dy = e.clientY - press.y;
+      if (!press.active) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        if (Math.abs(dy) >= Math.abs(dx)) { press = null; return; }
+        press.active = true;
+        mat.classList.add("is-dragging");
+        try { track.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      var now = performance.now(), dt = now - lastT;
+      if (dt > 0) velocity = (e.clientX - lastX) / dt;
+      lastX = e.clientX; lastT = now;
+      var w = width(), pos = press.base + dx, min = -(count - 1) * w;
+      if (pos > 0) pos *= 0.35;
+      else if (pos < min) pos = min + (pos - min) * 0.35;
+      setOffset(pos, false);
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    track.addEventListener("pointerup", function (e) {
+      if (!press || e.pointerId !== press.id) return;
+      var p = press, dx = e.clientX - p.x;
+      press = null;
+      mat.classList.remove("is-dragging");
+      if (!p.active) return;
+      try { track.releasePointerCapture(p.id); } catch (err) {}
+      var threshold = Math.max(36, width() * 0.14), target = index;
+      if (dx <= -threshold || velocity < -0.35) target = index + 1;
+      else if (dx >= threshold || velocity > 0.35) target = index - 1;
+      goTo(target, true);
+    });
+    track.addEventListener("pointercancel", function (e) {
+      if (!press || e.pointerId !== press.id) return;
+      var p = press; press = null;
+      mat.classList.remove("is-dragging");
+      if (!p.active) return;
+      try { track.releasePointerCapture(p.id); } catch (err) {}
+      goTo(index, true);
+    });
+    track.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    window.addEventListener("resize", function () { if (count > 1) setOffset(-index * width(), false); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) restartAuto(); });
+    probe(requested, build);
   }
+  initPhotoCarousel();
   var q = encodeURIComponent(W.mapQuery || W.addressText || "");
   el("navAmap").href = "https://uri.amap.com/search?keyword=" + q + "&city=%E6%A1%90%E4%B9%A1%E5%B8%82";
   el("navBaidu").href = "https://map.baidu.com/search/" + q;
   function inviteMsg(t) { el("inviteMsg").textContent = t || ""; }
+  var oauthBusy = false, oauthHideTimer = null;
+  function setOAuthSplash(show, text) {
+    var root = document.documentElement;
+    var splash = document.getElementById("oauthSplash");
+    var textNode = document.getElementById("oauthSplashText");
+    if (show) {
+      if (oauthHideTimer) { clearTimeout(oauthHideTimer); oauthHideTimer = null; }
+      if (text && textNode) textNode.textContent = text;
+      root.classList.remove("oauth-leaving");
+      root.classList.add("oauth-pending");
+      if (splash) splash.setAttribute("aria-hidden", "false");
+      return;
+    }
+    if (!root.classList.contains("oauth-pending")) return;
+    root.classList.add("oauth-leaving");
+    if (splash) splash.setAttribute("aria-hidden", "true");
+    if (oauthHideTimer) clearTimeout(oauthHideTimer);
+    oauthHideTimer = setTimeout(function () {
+      root.classList.remove("oauth-pending", "oauth-leaving");
+      oauthHideTimer = null;
+    }, 200);
+  }
+  function jumpToNode(node) {
+    if (!node) return;
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    try { node.scrollIntoView({ block: "start" }); } finally { root.style.scrollBehavior = prev; }
+  }
   var scoreNameInput = el("scoreName"), danmakuNameInput = el("danmakuName");
+  function refreshWxNameButtons() {
+    var saved = "";
+    try { saved = localStorage.getItem("weddingName") || ""; } catch (e) {}
+    ["wxNameBtnScore", "wxNameBtnDanmaku"].forEach(function (id) {
+      var btn = el(id); if (!btn) return;
+      btn.hidden = !isWeChat;
+      btn.classList.toggle("is-refresh", !!saved);
+      btn.textContent = saved ? "重新获取" : "一键取微信名";
+    });
+  }
   function rememberName(raw) {
     var v = (raw || "").trim().slice(0, 16);
     if (scoreNameInput.value !== v) scoreNameInput.value = v;
     if (danmakuNameInput.value !== v) danmakuNameInput.value = v;
-    if (v) localStorage.setItem("weddingName", v);
+    try { if (v) localStorage.setItem("weddingName", v); else localStorage.removeItem("weddingName"); } catch (e) {}
+    refreshWxNameButtons();
   }
   function nameMsgNode(target) { return target === "score" ? el("scoreMsg") : el("danmakuMsg"); }
   function showNameMsg(target, text) { var node = nameMsgNode(target); if (node) node.textContent = text || ""; }
   function startWxOAuth(target) {
     if (!isWeChat) { showNameMsg(target, "请在微信中打开后再取微信昵称"); return; }
-    showNameMsg(target, "正在打开微信授权…");
+    if (oauthBusy) return;
+    oauthBusy = true;
+    showNameMsg(target, "");
+    setOAuthSplash(true, "正在穿过水管去取微信昵称…");
     fetch("/api/wx-oauth/config")
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cfg) {
-        if (!cfg || !cfg.appId) { showNameMsg(target, "微信昵称授权暂未配置好"); return; }
+        if (!cfg || !cfg.appId) { oauthBusy = false; setOAuthSplash(false); showNameMsg(target, "微信昵称授权暂未配置好"); return; }
         var state = Math.random().toString(36).slice(2) + Date.now().toString(36);
         sessionStorage.setItem("wxOAuthState", state);
         sessionStorage.setItem("wxOAuthReturn", target);
         var redirect = encodeURIComponent(location.origin + "/");
         location.replace("https://open.weixin.qq.com/connect/oauth2/authorize?appid=" + encodeURIComponent(cfg.appId) + "&redirect_uri=" + redirect + "&response_type=code&scope=snsapi_userinfo&state=" + encodeURIComponent(state) + "#wechat_redirect");
       })
-      .catch(function () { showNameMsg(target, "网络开小差，稍后再试"); });
+      .catch(function () { oauthBusy = false; setOAuthSplash(false); showNameMsg(target, "网络开小差，稍后再试"); });
+  }
+  function restoreLastScore() {
+    try {
+      var savedResult = JSON.parse(localStorage.getItem("weddingLastScore") || "null");
+      if (savedResult && typeof savedResult.score === "number") { finalResult = savedResult; paintResult(savedResult); return true; }
+    } catch (e) {}
+    return false;
   }
   function handleWxOAuthCallback() {
     var params = new URLSearchParams(location.search);
@@ -704,6 +932,8 @@
     var savedState = "";
     try { savedState = sessionStorage.getItem("wxOAuthState") || ""; } catch (e) {}
     if (!state || !savedState || state !== savedState) return;
+    oauthBusy = false;
+    setOAuthSplash(true, "正在取回微信昵称…");
     var target = "danmaku";
     try { target = sessionStorage.getItem("wxOAuthReturn") || "danmaku"; sessionStorage.removeItem("wxOAuthState"); sessionStorage.removeItem("wxOAuthReturn"); } catch (e) {}
     function cleanUrl() {
@@ -711,27 +941,22 @@
       u.searchParams.delete("code"); u.searchParams.delete("state");
       history.replaceState(null, "", u.pathname + (u.searchParams.toString() ? "?" + u.searchParams.toString() : "") + u.hash);
     }
-    if (!code) { cleanUrl(); showNameMsg(target, "微信授权未完成，可再点一次按钮"); return; }
-    showNameMsg(target, "正在获取微信昵称…");
+    function finishToTarget() {
+      setOAuthSplash(false);
+      if (target === "score") { if (!restoreLastScore()) el("scoreSection").hidden = false; jumpToNode(el("scoreSection")); }
+      else { jumpToNode(el("inviteSection")); }
+    }
+    if (!code) { cleanUrl(); showNameMsg(target, "微信授权未完成，可再点一次按钮"); finishToTarget(); return; }
     fetch("/api/wx-oauth/userinfo?code=" + encodeURIComponent(code))
       .then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
       .then(function (res) {
         cleanUrl();
-        if (!res.ok || !res.data || !res.data.nickname) { showNameMsg(target, (res.data && res.data.error) || "获取微信昵称失败"); return; }
+        if (!res.ok || !res.data || !res.data.nickname) { showNameMsg(target, (res.data && res.data.error) || "获取微信昵称失败"); finishToTarget(); return; }
         rememberName(res.data.nickname);
-        if (target === "score") {
-          try {
-            var savedResult = JSON.parse(localStorage.getItem("weddingLastScore") || "null");
-            if (savedResult && typeof savedResult.score === "number") { finalResult = savedResult; paintResult(savedResult); }
-          } catch (e) {}
-          showNameMsg("score", "已填入微信昵称：" + res.data.nickname);
-          setTimeout(function () { el("scoreSection").scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
-        } else {
-          showNameMsg(target, "已填入微信昵称：" + res.data.nickname);
-          setTimeout(function () { el("inviteSection").scrollIntoView({ behavior: "smooth" }); }, 80);
-        }
+        showNameMsg(target, "已填入微信昵称：" + res.data.nickname);
+        finishToTarget();
       })
-      .catch(function () { cleanUrl(); showNameMsg(target, "网络开小差，昵称没取到"); });
+      .catch(function () { cleanUrl(); showNameMsg(target, "网络开小差，昵称没取到"); finishToTarget(); });
   }
   var savedName = localStorage.getItem("weddingName") || "";
   if (savedName) { scoreNameInput.value = savedName; danmakuNameInput.value = savedName; }
@@ -739,9 +964,9 @@
   danmakuNameInput.addEventListener("input", function () { rememberName(danmakuNameInput.value); });
   [["wxNameBtnScore", "score"], ["wxNameBtnDanmaku", "danmaku"]].forEach(function (pair) {
     var btn = el(pair[0]); if (!btn) return;
-    if (isWeChat) btn.hidden = false;
     btn.addEventListener("click", function () { startWxOAuth(pair[1]); });
   });
+  refreshWxNameButtons();
   function fallbackCopy(txt) { var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); }
   el("copyAddrBtn").addEventListener("click", function () {
     var txt = (W.addressText || "") + " " + (W.dateText || "");
@@ -759,16 +984,44 @@
   var dmList = [], myEntryId = localStorage.getItem("weddingEntryId") || "";
   var dmStage = el("danmakuStage");
   function fmtTime(ts) { var d = new Date(ts); function p(n) { return (n < 10 ? "0" : "") + n; } return p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
+  var lastScores = [], rankModal = el("rankModal"), rankReturnFocus = null;
   function renderLeaderboard(scores) {
-    var ol = el("leaderboard"); ol.innerHTML = "";
-    if (!scores.length) { ol.innerHTML = "<li class='empty'><span class='lb-name'>还没有人上榜，快来拿第一！</span></li>"; return; }
-    scores.forEach(function (s) {
-      var li = document.createElement("li"); if (s.id === myEntryId) li.className = "me";
-      var left = document.createElement("span"); left.className = "lb-name"; left.textContent = s.name;
-      var right = document.createElement("span"); right.textContent = s.score + " 分 · 金币" + s.coins + " · 剩" + s.remaining + "s" + (s.perfect ? " · 零掉坑" : "");
-      li.appendChild(left); li.appendChild(right); ol.appendChild(li);
+    lastScores = Array.isArray(scores) ? scores : [];
+    [el("leaderboard"), el("rankModalList")].forEach(function (ol) {
+      if (!ol) return;
+      ol.innerHTML = "";
+      if (!lastScores.length) { ol.innerHTML = "<li class='empty'><span class='lb-name'>还没有人上榜，快来拿第一！</span></li>"; return; }
+      lastScores.forEach(function (s) {
+        var li = document.createElement("li"); if (s.id === myEntryId) li.className = "me";
+        var left = document.createElement("span"); left.className = "lb-name"; left.textContent = s.name;
+        var right = document.createElement("span"); right.textContent = s.score + " 分 · 金币" + s.coins + " · 剩" + s.remaining + "s" + (s.perfect ? " · 零掉坑" : "");
+        li.appendChild(left); li.appendChild(right); ol.appendChild(li);
+      });
     });
   }
+  function openRankModal(trigger) {
+    rankReturnFocus = trigger || document.activeElement;
+    rankModal.hidden = false;
+    document.documentElement.classList.add("rank-open");
+    var msg = el("rankModalMsg");
+    msg.textContent = lastScores.length ? "" : "正在读取排行榜…";
+    el("rankModalClose").focus();
+    fetchState().then(function (data) {
+      if (rankModal.hidden) return;
+      msg.textContent = data ? "" : "网络开小差，排行榜没刷出来";
+    });
+  }
+  function closeRankModal() {
+    if (rankModal.hidden) return;
+    rankModal.hidden = true;
+    document.documentElement.classList.remove("rank-open");
+    if (rankReturnFocus && rankReturnFocus.focus) rankReturnFocus.focus();
+    rankReturnFocus = null;
+  }
+  el("coverRankBtn").addEventListener("click", function () { openRankModal(this); });
+  el("inviteRankBtn").addEventListener("click", function () { openRankModal(this); });
+  el("rankModalClose").addEventListener("click", closeRankModal);
+  rankModal.addEventListener("click", function (e) { if (e.target === rankModal) closeRankModal(); });
   function renderDanmakuList() {
     var ul = el("danmakuList"); ul.innerHTML = "";
     dmList.slice().reverse().slice(0, 30).forEach(function (d) {
@@ -793,7 +1046,7 @@
     setTimeout(function () { div.remove(); }, 15000);
   }
   function fetchState() {
-    return fetch("/api/state").then(function (r) { return r.json(); }).then(function (data) { dmList = data.danmaku || []; renderLeaderboard(data.scores || []); renderDanmakuList(); return data; }).catch(function () { return null; });
+    return fetch("/api/state").then(function (r) { if (!r.ok) throw new Error("state " + r.status); return r.json(); }).then(function (data) { dmList = data.danmaku || []; renderLeaderboard(data.scores || []); renderDanmakuList(); return data; }).catch(function () { return null; });
   }
   fetchState();
   setInterval(function () { if (dmList.length && Math.random() < 0.8) spawnFlyDanmaku(dmList[Math.floor(Math.random() * dmList.length)]); }, 3200);

@@ -378,6 +378,12 @@ canvas#gameCanvas {
   margin-top: 14px;
 }
 
+.overlay-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
 .overlay-card .big-btn { width: 100%; }
 
 .hint {
@@ -505,6 +511,7 @@ canvas#gameCanvas {
   .big-btn:hover { background: var(--gold-hi); }
   .big-btn.primary:hover { background: #b03f08; }
   .wx-name-btn:hover { background: var(--green-hi); }
+  .wx-name-btn.is-refresh:hover { background: var(--paper-2); }
   .icon-btn:hover { background: var(--gold-hi); }
   .quick-phrases button:hover { background: var(--gold-hi); }
 }
@@ -667,6 +674,13 @@ input:focus {
   box-shadow: inset 0 2px 0 var(--green-hi), 0 1px 0 var(--ink);
 }
 
+.wx-name-btn.is-refresh {
+  background: var(--white);
+  color: var(--muted);
+  font-size: 12px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
 .leaderboard {
   list-style: none;
   counter-reset: rank;
@@ -748,6 +762,77 @@ input:focus {
   font-synthesis: none;
   white-space: normal;
 }
+
+/* ============================================================
+   排行榜弹窗
+   ============================================================ */
+
+html.rank-open,
+html.rank-open body { overflow: hidden; }
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(17, 17, 17, 0.72);
+  overflow-y: auto;
+}
+
+.modal-card {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 420px);
+  max-height: min(82dvh, 680px);
+  overflow: hidden;
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+
+.modal-card .panel-bar {
+  flex: 0 0 auto;
+  border-bottom: 4px solid var(--ink);
+}
+
+.modal-close {
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid var(--white);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--white);
+  font-family: var(--px-font);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  appearance: none;
+  box-shadow: 2px 2px 0 #555555;
+}
+
+.modal-close:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.modal-body {
+  min-height: 0;
+  padding: 14px 14px 18px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.modal-body .section-sub { margin-bottom: 8px; }
+.modal-body .leaderboard { margin-top: 0; }
 
 /* ============================================================
    请柬：通关后的像素卷轴
@@ -869,14 +954,117 @@ input:focus {
   background: var(--paper-2);
 }
 
+.photo-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.photo-mat:not(.has-multi) .photo-track { cursor: default; }
+.photo-mat.is-dragging .photo-track { cursor: grabbing; }
+.photo-track.is-animating { transition: transform 0.38s cubic-bezier(0.22, 0.8, 0.28, 1); }
+
+.photo-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
 .photo-mat img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
 }
 
 .photo-mat img[src$=".svg"] { image-rendering: pixelated; }
+
+.photo-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 44px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 2px solid var(--white);
+  border-radius: 0;
+  background: rgba(17, 17, 17, 0.8);
+  color: var(--white);
+  font-family: var(--px-font);
+  font-size: 22px;
+  font-weight: 700;
+  font-synthesis: weight;
+  line-height: 1;
+  cursor: pointer;
+  appearance: none;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.photo-nav:active {
+  transform: translateY(calc(-50% + 2px)) translateX(2px);
+  box-shadow: none;
+}
+
+.photo-prev { left: 8px; }
+.photo-next { right: 8px; }
+
+.photo-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  transform: translateX(-50%);
+  background: rgba(17, 17, 17, 0.78);
+  border: 2px solid var(--ink);
+}
+
+.photo-dot {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 2px solid var(--white);
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.photo-dot[aria-current="true"] {
+  border-color: var(--gold-hi);
+  background: var(--gold-hi);
+}
+
+.photo-counter {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  padding: 2px 7px;
+  background: rgba(17, 17, 17, 0.82);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 700;
+  font-synthesis: weight;
+  line-height: 1.5;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+}
 
 #photoPlaceholder {
   position: absolute;
@@ -984,7 +1172,7 @@ input:focus {
 
 .action-sub {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -1225,6 +1413,7 @@ input:focus {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .names .heart { animation: none; }
+  .photo-track { transition: none !important; }
   .big-btn,
   .icon-btn,
   .quick-phrases button { transition: none; }

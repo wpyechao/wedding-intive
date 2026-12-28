@@ -13,7 +13,7 @@ window.WEDDING = {
   mapQuery: "桐乡市平家门",
   inviteTitle: "我们结婚啦！",
   inviteCopy: "欢迎来喝喜酒！",
-  photoSrc: "assets/couple-photo.jpg", // 待填：把真实照片放成这个路径即可
+  photoSrc: ["assets/photo-1.png", "assets/photo-2.png", "assets/photo-3.png", "assets/photo-4.png"], // 多张轮播；单张写字符串
   shareTitle: "我们结婚啦！欢迎来喝喜酒",
   shareDesc: "2027年5月2日晚宴 · 桐乡市平家门——先通关，再看请柬！"
 };

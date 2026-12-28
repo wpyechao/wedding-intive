@@ -26,7 +26,7 @@ node server.js
 - `groomName` / `brideName`：新郎新娘中文名
 - `dateText` / `weekText` / `sessionText` / `startTimeText`：2027-05-02 晚宴，开席时间待填
 - `venueText` / `addressText` / `mapQuery`：桐乡市平家门，导航按关键词搜索
-- `photoSrc`：把真实照片另存为 `public/assets/couple-photo.jpg` 即可自动显示
+- `photoSrc`：单张填 `"assets/couple-photo.jpg"`；多张轮播填数组 `["assets/photo-1.jpg", "assets/photo-2.jpg"]`，相框按 4:3 居中裁剪
 
 ## 页面设计与素材
 
@@ -35,8 +35,9 @@ node server.js
 - 配色取自游戏画面：天蓝 `#5c94fc`、砖红 `#c84c0c/#e2703a`、金 `#f8b800/#ffd23e`、管绿 `#00a800/#80d010`、纸底 `#fff6dd`、黑 `#111111`，粉色只给新娘与爱心。
 - 所有图标为内联像素 SVG symbol（`public/index.html` 顶部），无 Emoji、无外部 CDN；`public/favicon.svg` 是像素蘑菇。
 - 请柬占位图 `public/assets/couple-photo.svg` 为纯像素新人场景；真实照片加载失败/未放置时会回退到该占位图，并显示“相片冲洗中”。该 404 属于预期占位探测。
+- 照片轮播：`game.js` 的 `initPhotoCarousel()` 先探测 `photoSrc` 中每张图，过滤坏图；1 张图静默显示，2 张及以上自动启用横滑轮播（触摸/鼠标拖动、左右箭头、圆点、`1 / N` 计数，5 秒自动切下一张，首尾循环；弹窗打开或页面隐藏时暂停自动轮播，`prefers-reduced-motion` 关闭自动轮播；竖向滑动页面不会误切图）；全部缺图时回退像素占位图并隐藏控件。
 - 微信/社交分享卡片：`public/assets/share-cover.png` 为 600×600 PNG（5.4KB）像素新人封面；`public/index.html` 静态输出 `og:title/description/url/image`、`og:image:width/height/type/alt`、`itemprop`、`image_src`、`canonical` 与 `twitter:*`，`og:image` 指向 `https://wedding.impyc.cn/assets/share-cover.png`；`game.js` 会把 `config.js` 的 `shareTitle/shareDesc` 同步到页面标题、description 与社交 meta。微信抓取页面不执行 JS，且分享卡片有缓存，更新封面/文案后旧链接可能短暂保留旧卡，可换 `?v=2` 或等缓存刷新。
-- 微信客户端限制：首次打开外链的确认页、微信内置浏览器底部前进/后退导航都属于微信原生 UI，页面代码无法永久移除；站内不额外制造 history 记录可减少多余导航项。若要在微信内完全自定义分享标题/描述/缩略图，需要已认证公众号、JS 接口安全域名与后端签名接入微信 JS-SDK，当前仅使用页面 meta + 真实 PNG 分享封面。
+- 微信客户端限制：首次打开外链的确认页、微信内置浏览器底部前进/后退导航都属于微信原生 UI，页面代码无法永久移除；`WeixinJSBridge.call('hideToolbar')` 是已废弃的旧接口，普通公众号/测试号不能依赖。站内不额外制造 history 记录（授权跳转用 `location.replace`）可减少多余导航项。若要在微信内完全自定义分享标题/描述/缩略图，需要已认证公众号、JS 接口安全域名与后端签名接入微信 JS-SDK，当前仅使用页面 meta + 真实 PNG 分享封面。
 - 微信 JS-SDK 分享（代码已接好，未配公众号时自动跳过）：`GET /api/wx-signature?url=<当前页URL>` 用服务器环境变量 `WX_APP_ID` / `WX_APP_SECRET` 换 `access_token` → `jsapi_ticket`（内存缓存，提前 300s 刷新）后做 SHA1 签名；只允许签名 `wedding.impyc.cn` 与本地地址，未配置返回 503。`public/index.html` 引入官方 `jweixin-1.6.0.js`，`public/game.js` 仅在微信内置浏览器里拉签名，`wx.config`（`debug:false`）后调用新接口 `updateAppMessageShareData`（聊天，带 title/desc/link/imgUrl）+ `updateTimelineShareData`（朋友圈，官方只有 title/link/imgUrl、无 desc 字段，故把 `shareDesc` 的 `——` 前段拼进朋友圈标题）；封面用同源绝对地址 `/assets/share-cover.png`；旧客户端兜底 `onMenuShare*`。公众号侧需配置：JS 接口安全域名填 `wedding.impyc.cn`（域名需 ICP 备案、备案后约 24h 才能绑）、服务器 IP `47.117.183.134` 加 IP 白名单、在公众号后台拿到 AppID/AppSecret 后写入 ECS `/etc/wedding-invite.env` 并重启 `wedding-invite` 服务。代码已于 2026-12 加入，届时无需改前端。当前生产已配置微信测试号扫码号（沙箱模式：安全域名免校验文件、IP 白名单无入口也无需），朋友圈自定义卡片已实测可用，debug 弹窗已关闭。
 - 管理入口不在公开页显示；直接访问 `/admin`（或 `/admin/`）进入独立弹幕管理页，输入口令后才会显示弹幕列表与删除按钮；内置弹幕只显示“内置”标签、不可删除。
 - 内置 6 条默认祝福弹幕（定义在 `server.js` 的 `BUILTIN_DANMAKU`），所有访客打开即可看到并参与飘屏；内置弹幕不写入 `data.json`，管理员也不能删除。改文案直接编辑该数组后重启即可。
@@ -68,7 +69,7 @@ node server.js
 ## 上线前待办
 
 - [ ] 填 `config.js` 里的中英文名、准确开席时间、平家门具体定位/导航关键词
-- [ ] 放真实照片到 `public/assets/couple-photo.jpg`
+- [x] 四张真实婚纱照已放入 `public/assets/photo-1.png`～`photo-4.png`，`config.js` 的 `photoSrc` 已配成四图轮播
 - [x] 设置强口令环境变量 `ADMIN_TOKEN`，不要用默认值（生产在 `/etc/wedding-invite.env`）
 - [x] 部署到 ECS 并配置 `https://wedding.impyc.cn` 与 HTTPS 证书
 - [ ] 定期备份 `/var/lib/wedding-invite/data.json`
@@ -79,3 +80,5 @@ node server.js
 角色与场景为代码绘制的像素图（保证逐帧对齐和跳跃判定一致），在原版 FC 横版跳跃、金币、蘑菇、水管、砖块与斜坡旗杆的玩法基础上加入新郎新娘与婚礼元素。像素字体 Fusion Pixel 12px 按 SIL Open Font License 1.1 使用，许可证见 `public/fonts/OFL.txt` 与 `public/fonts/LICENSES/`。
 - 上榜与祝福昵称共用：`scoreName` 与 `danmakuName` 实时互同步，值存 `localStorage.weddingName`，下次打开自动回填两处；H5 无法用测试号/个人号自动读取真实微信昵称（需已认证服务号 OAuth 网页授权且会多一次授权跳转），宾客填一次自己的微信名即可在全页上榜与弹幕复用。
 - 微信昵称一键填入：微信内「上榜 / 祝福」表单显示「一键取微信名」按钮，点击走 `snsapi_userinfo` 网页授权（测试号后台需把 `wedding.impyc.cn` 配到「网页授权获取用户基本信息 / 网页授权域名」，正式号需已认证服务号）；授权回调带 `code` 回本站后由 `GET /api/wx-oauth/userinfo?code=` 在服务端用 AppID/Secret 换 `sns/userinfo` 昵称，前端 `rememberName()` 自动同步两个输入框并写 `localStorage.weddingName`，同时用 `history.replaceState` 清掉 URL 上的 `code/state`；从通关结算区发起时返回后恢复上次成绩区，授权跳转用 `location.replace` 少留历史记录。首次授权需用户在微信授权页点「允许」，之后本机已记住昵称无需再点。
+- 授权跳转过场（A+B）：`index.html` 的 `<head>` 内联 `#oauthSplash` 像素卡带遮罩样式与首帧脚本，回跳 URL 的 `state` 匹配 `sessionStorage.wxOAuthState` 时在 body 解析前就挂 `html.oauth-pending`，首帧直接显示 FC 像素爱心遮罩，避免授权页回跳闪一下原页；`game.js` 的 `setOAuthSplash()` 负责淡出（200ms，淡出时不挡点击且释放滚动锁），`jumpToNode()` 强制瞬时定位到结算区/请柬区，`clearedBefore` 的回跳等待期间不再启动旧的请柬平滑滚动；`pageshow(persisted)` 也兜底补跑回调和解锁按钮。已有本地 `weddingName` 时两个昵称按钮弱化为白底「重新获取」(`.is-refresh`)，清空昵称或首次访问仍是「一键取微信名」。
+- 排行榜弹窗：通关后自动落请柬、看不到结算区榜单时，可从封面「查看请柬」旁的「查看排行」或请柬页操作区（与「再来一次」同排，2×2 按钮）打开 `#rankModal`；弹窗复用 `renderLeaderboard()` 同一份 `scores`（结算区 `#leaderboard` 与弹窗 `#rankModalList` 同步），支持长榜内部滚动、空榜、加载失败提示、点遮罩/Esc/× 关闭，开弹窗时刷新 `/api/state` 并在关闭后保持原滚动位置与焦点；请柬页 `.action-sub` 改为 2×2 避免 320px 小屏挤爆。
