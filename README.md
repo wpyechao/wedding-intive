@@ -11,6 +11,14 @@ node server.js
 
 零依赖，只需要 Node >= 18。排行榜与弹幕保存在项目根目录的 `data.json`（首次运行后自动生成），部署时请保留该文件持久化。
 
+## 生产部署
+
+- 线上地址：`https://wedding.impyc.cn`（阿里云 ECS `fund-ecs` / `47.117.183.134`，与 `fg/ha/vr/oil.impyc.cn` 同机共用 Nginx 443）
+- 代码目录：`/opt/wedding-invite`（`git clone https://github.com/wpyechao/wedding-intive.git`）；更新流程：本地 push 后在 ECS 执行 `cd /opt/wedding-invite && git pull --ff-only && systemctl restart wedding-invite`
+- 进程：systemd `wedding-invite.service`，`/usr/local/bin/node /opt/wedding-invite/server.js`，`PORT=3003`、`HOST=127.0.0.1`、`DATA_FILE=/var/lib/wedding-invite/data.json`；`ADMIN_TOKEN` 放在 `/etc/wedding-invite.env`（root 600），不要写进 git
+- 数据：`/var/lib/wedding-invite/data.json`（真实留言与排行榜），需要备份；内置 6 条弹幕在 `server.js` 里，不落盘
+- Nginx：`/etc/nginx/conf.d/wedding-invite.conf` 反代 `127.0.0.1:3003`；证书 `/etc/nginx/certs/wedding-impyc.crt/.key`，由 `/root/.acme.sh`（`dns_ali`，ec-256）签发并自动续期，续期后 `systemctl reload nginx`；80 端口由 `sites-available/default` 统一 301 到 HTTPS
+
 ## 改婚礼信息
 
 只改 `public/config.js`：
@@ -57,8 +65,9 @@ node server.js
 
 - [ ] 填 `config.js` 里的中英文名、准确开席时间、平家门具体定位/导航关键词
 - [ ] 放真实照片到 `public/assets/couple-photo.jpg`
-- [ ] 设置强口令环境变量 `ADMIN_TOKEN`，不要用默认值
-- [ ] 确认部署端口/域名与 HTTPS（微信内打开需要），`data.json` 做好备份
+- [x] 设置强口令环境变量 `ADMIN_TOKEN`，不要用默认值（生产在 `/etc/wedding-invite.env`）
+- [x] 部署到 ECS 并配置 `https://wedding.impyc.cn` 与 HTTPS 证书
+- [ ] 定期备份 `/var/lib/wedding-invite/data.json`
 - [ ] 手机微信内完整走一遍：开始→自由跳/顶砖/斜坡降旗进城堡→上榜→发弹幕→导航/分享
 
 ## 素材说明

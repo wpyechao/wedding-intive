@@ -7,8 +7,9 @@ const path = require("path");
 const crypto = require("crypto");
 
 const PORT = process.env.PORT || 8080;
+const HOST = process.env.HOST || "0.0.0.0";
 const ROOT = path.join(__dirname, "public");
-const DATA_FILE = path.join(__dirname, "data.json");
+const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, "data.json");
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "wedding2027"; // 上线前务必改掉！
 
 const BANNED = ["http", "www.", "赌博", "博彩", "代开发票", "加微信", "vx:", "qq:"];
@@ -139,4 +140,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`Wedding invite running at http://localhost:${PORT}`));
+server.listen(PORT, HOST, () => console.log(`Wedding invite running at http://${HOST}:${PORT}`));
