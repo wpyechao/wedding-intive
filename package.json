@@ -1,0 +1,12 @@
+{
+  "name": "wedding-invite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FC 8-bit 风格电子婚礼请柬：双人通关小游戏 + 请柬信息页 + 排行榜 + 弹幕祝福",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

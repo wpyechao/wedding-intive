@@ -1,0 +1,615 @@
+(function () {
+  "use strict";
+  var W = window.WEDDING || {};
+  var canvas = document.getElementById("gameCanvas");
+  var ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  var VW = 420, VH = 640, GROUND_Y = 540, TILE = 40;
+  var SPEED = 180, PAR_TIME = 25;
+  var FLAG_X = 4050, CASTLE_X = 4190, WORLD_END = CASTLE_X + 65 + VW / 2;
+  var JUMP_PEAK = 170, JUMP_DIST = 250, JUMP_AIR = 1.15;
+  var RAMP_X = 3740, RAMP_W = 210, RAMP_H = 160;
+  function gapSeg(gapStart, gapEnd) {
+    return { type: "gap", gapStart: gapStart, gapEnd: gapEnd, x: gapStart };
+  }
+  function pipeSeg(x) {
+    return { type: "pipe", x: x, w: 56 };
+  }
+  var segments = [gapSeg(750, 855), pipeSeg(1250), gapSeg(1750, 1865), gapSeg(2350, 2465), pipeSeg(2950), gapSeg(3450, 3565)];
+  var gaps = segments.filter(function (s) { return s.type === "gap"; });
+  var coins = [];
+  function addCoinRow(x0, n, y, gapX) { for (var i = 0; i < n; i++) coins.push({ x: x0 + i * gapX, y: y, got: false }); }
+  function addGapCoinArc(gap) {
+    var start = gap.gapStart - 100;
+    var us = [0.2, 0.36, 0.52, 0.68, 0.84];
+    us.forEach(function (u) {
+      var x = start + JUMP_DIST * u;
+      var feetY = GROUND_Y - 4 * JUMP_PEAK * u * (1 - u);
+      coins.push({ x: x, y: feetY - 42, got: false });
+    });
+  }
+  gaps.forEach(addGapCoinArc);
+  addCoinRow(220, 4, GROUND_Y - 46, 44);
+  addCoinRow(930, 4, GROUND_Y - 46, 44);
+  addCoinRow(1400, 3, GROUND_Y - 46, 44);
+  addCoinRow(1990, 4, GROUND_Y - 46, 44);
+  addCoinRow(2500, 3, GROUND_Y - 46, 44);
+  addCoinRow(3120, 4, GROUND_Y - 46, 44);
+  addCoinRow(3620, 3, GROUND_Y - 46, 44);
+  var mushrooms = [
+    { x: 1120, y: GROUND_Y - 22, got: false },
+    { x: 2200, y: GROUND_Y - 22, got: false }
+  ];
+  var qBlocks = [520, 1580, 2720].map(function (x) {
+    return { x: x, y: GROUND_Y - JUMP_PEAK - 85, bump: 0, used: false };
+  });
+  function groundExistsAt(x) {
+    for (var i = 0; i < gaps.length; i++) if (x > gaps[i].gapStart + 4 && x < gaps[i].gapEnd - 4) return false;
+    return true;
+  }
+  function surfaceYAt(x) {
+    if (x >= RAMP_X && x < RAMP_X + RAMP_W) return GROUND_Y - RAMP_H * (x - RAMP_X) / RAMP_W;
+    return GROUND_Y;
+  }
+  var PAL = { R: "#e7402e", S: "#ffcf9e", B: "#6b3a12", K: "#222222", U: "#2456d6", W: "#ffffff", Y: "#ffd23e", P: "#ff8fab", p: "#ff5d8f", G: "#2fae4e", V: "#dff3ff" };
+  var GROOM_BODY = ["....RRRRRR....", "...RRRRRRRRRR.", "..BBBBSSSSSS..", "..BSKSSSSKSS..", "..SSSSSSSSSS..", "...KKKKKKKK...", "..WWWWWWWWWWW.", ".SSWWRKKRWWSS.", ".SS.WWWWWW....", "....UUUUUU....", "...UUUUUUUU..."];
+  var GROOM_LEGS = { runA: ["...UUU..UUU...", "...UUU...UUU..", "..BBBB....BBB."], runB: ["....UUUUUU....", "....UUUUUU....", "...BBBBBBB...."], jump: ["...UUUUUUU....", "..UUU...UUU...", ".BBBB.....BBB."] };
+  var BRIDE_BODY = ["...Y..YY..Y...", "..YYYYYYYYYY..", "..YSSSSSSSSYV.", "..SSKSSSSKS.V.", "..SSSSSSSS..V.", "...SSSSSS...V.", "..PPPPPPPP..G.", ".PPPWPPWPpPGR.", ".PPPPPPPPPPpP.", "PPPPPPPPPPPPP.", "PPPPPPPPPPPPP.", "PPpPPPPPPpPPP."];
+  var BRIDE_LEGS = { runA: ["PPPPPPPPPPPPP.", "PPP.PPPPPP.PP.", "PP...PPPP...PP"], runB: ["PPPPPPPPPPPPP.", "PPPPPPPPPPPPP.", "PPPPPPPPPPPPP."], jump: ["PPPPPPPPPPPPP.", "PPP.PPPPPP.PP.", "PP..PPPPP..PP."] };
+  function drawSprite(rows, x, y, scale) {
+    for (var r = 0; r < rows.length; r++) { var row = rows[r]; for (var c = 0; c < row.length; c++) { var col = PAL[row[c]]; if (!col) continue; ctx.fillStyle = col; ctx.fillRect(Math.round(x + c * scale), Math.round(y + r * scale), scale, scale); } }
+  }
+  function drawGroom(x, feetY, pose) {
+    var scale = 3, w = 14 * scale, h = (GROOM_BODY.length + 3) * scale;
+    drawSprite(GROOM_BODY, x - w / 2, feetY - h, scale);
+    drawSprite(GROOM_LEGS[pose], x - w / 2, feetY - 3 * scale, scale);
+  }
+  function drawBride(x, feetY, pose) {
+    var scale = 3, w = 14 * scale, h = (BRIDE_BODY.length + 3) * scale;
+    drawSprite(BRIDE_BODY, x - w / 2, feetY - h, scale);
+    drawSprite(BRIDE_LEGS[pose], x - w / 2, feetY - 3 * scale, scale);
+  }
+  var audioCtx = null, musicOn = true, bgmTimer = null, bgmStep = 0, bgmTrack = "", bgmVoices = [];
+  var MELODY = [523, 659, 784, 659, 880, 784, 659, 523, 587, 659, 698, 659, 587, 494, 523, 0, 523, 659, 784, 659, 1047, 988, 880, 784, 659, 587, 659, 784, 523, 0, 0, 0];
+  var BASS = [131, 0, 196, 0, 165, 0, 196, 0, 147, 0, 196, 0, 175, 0, 196, 0, 131, 0, 196, 0, 175, 0, 196, 0, 165, 0, 147, 0, 131, 0, 196, 0];
+  var WEDDING_MS = 150;
+  function hz(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+  function seq(events) {
+    var out = [];
+    events.forEach(function (n) { out.push(n[0] ? { m: n[0], steps: n[1] } : null); for (var i = 1; i < n[1]; i++) out.push(null); });
+    return out;
+  }
+  var WM_MELODY = seq([
+    [84, 8], [83, 6], [78, 2], [81, 4], [79, 4], [77, 4], [74, 4],
+    [72, 1], [74, 1], [72, 1], [74, 1], [72, 1], [74, 1], [72, 1], [74, 1],
+    [74, 4], [67, 3], [74, 1], [76, 4],
+    [60, 2], [64, 2], [67, 2], [72, 2], [76, 2], [79, 2]
+  ]).concat(seq([
+    [84, 8], [83, 6], [78, 2], [81, 4], [79, 4], [77, 4], [74, 4],
+    [72, 1], [74, 1], [72, 1], [74, 1], [72, 1], [74, 1], [72, 1], [74, 1],
+    [76, 4], [74, 3], [76, 1], [74, 8], [72, 4]
+  ]));
+  var WM_BASS = seq([
+    [45, 8], [47, 8], [40, 4], [40, 4], [41, 4], [41, 4], [43, 8], [43, 4], [43, 4], [48, 4], [48, 12]
+  ]).concat(seq([
+    [45, 8], [47, 8], [40, 8], [41, 8], [43, 8], [43, 4], [43, 4], [43, 8], [48, 4]
+  ]));
+  function currentTrack() { return state.mode === "cover" || state.mode === "finishing" || state.mode === "done" ? "wedding" : "game"; }
+  function initAudio() {
+    if (audioCtx) { if (audioCtx.state === "suspended") audioCtx.resume().then(function () { if (musicOn) startBgm(); }).catch(function () {}); return; }
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume().then(function () { if (musicOn) startBgm(); }).catch(function () {});
+  }
+  function tone(freq, dur, type, vol, when, sweepTo) {
+    if (!audioCtx || !musicOn) return;
+    var t = audioCtx.currentTime + (when || 0);
+    var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = type || "square"; osc.frequency.setValueAtTime(freq, t);
+    if (sweepTo) osc.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    g.gain.setValueAtTime(vol || 0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t + dur + 0.02);
+    return osc;
+  }
+  function bgmTone(freq, dur, type, vol) {
+    var osc = tone(freq, dur, type, vol);
+    if (!osc) return;
+    bgmVoices.push(osc);
+    osc.onended = function () { var i = bgmVoices.indexOf(osc); if (i >= 0) bgmVoices.splice(i, 1); };
+  }
+  function sfxJump() { tone(280, 0.18, "square", 0.09, 0, 720); }
+  function sfxCoin() { tone(988, 0.08, "square", 0.08); tone(1319, 0.22, "square", 0.08, 0.08); }
+  function sfxMushroom() { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.1, "triangle", 0.12, i * 0.07); }); }
+  function sfxFall() { tone(600, 0.45, "sawtooth", 0.07, 0, 110); }
+  function sfxFanfare() { [523, 523, 523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, 0.16, "square", 0.1, i * 0.13); }); }
+  function startBgm() {
+    if (!audioCtx || audioCtx.state !== "running" || bgmTimer || !musicOn) return;
+    var track = currentTrack();
+    bgmTrack = track; bgmStep = 0;
+    var wed = track === "wedding";
+    bgmTimer = setInterval(function () {
+      if (!musicOn) return;
+      if (wed) {
+        var ev = WM_MELODY[bgmStep % WM_MELODY.length], bv = WM_BASS[bgmStep % WM_BASS.length];
+        if (ev) bgmTone(hz(ev.m), ev.steps * (WEDDING_MS / 1000) * 0.92, "square", 0.05);
+        if (bv) bgmTone(hz(bv.m), bv.steps * (WEDDING_MS / 1000) * 0.95, "triangle", 0.075);
+      } else {
+        var m = MELODY[bgmStep % MELODY.length], b = BASS[bgmStep % BASS.length];
+        if (m) bgmTone(m, 0.16, "square", 0.045);
+        if (b) bgmTone(b, 0.16, "triangle", 0.07);
+      }
+      bgmStep++;
+    }, wed ? WEDDING_MS : 170);
+  }
+  function stopBgm() {
+    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+    bgmVoices.forEach(function (o) { try { o.stop(); } catch (e) {} });
+    bgmVoices = []; bgmTrack = "";
+  }
+  function setBgm() {
+    if (!audioCtx || audioCtx.state !== "running" || !musicOn) return;
+    if (bgmTimer && bgmTrack === currentTrack()) return;
+    stopBgm(); startBgm();
+  }
+  var state = { mode: "cover", x: 70, y: GROUND_Y, baseY: GROUND_Y, airT: 0, airDur: 0, jumpFrom: 0, jumpTo: 0, peak: 0, blockedBy: null, bonusCoins: 0, falls: 0, startAt: 0, elapsed: 0, flagAnim: 0, castleFlag: 0, fwCount: 0, dropVy: 0, finishT: 0, finishStartX: 0, finishStartY: GROUND_Y, fallVx: 0, particles: [], camX: 0, lastTs: 0, time: 0 };
+  var clearedBefore = localStorage.getItem("weddingCleared") === "1";
+  var el = function (id) { return document.getElementById(id); };
+  var hudCoins = el("hudCoins"), hudMush = el("hudMush"), hudScore = el("hudScore"), hudTime = el("hudTime");
+  var coverOverlay = el("coverOverlay"), fallOverlay = el("fallOverlay");
+  el("musicBtn").addEventListener("click", function () { musicOn = !musicOn; el("musicBtn").textContent = musicOn ? "🔊 音乐" : "🔇 静音"; if (musicOn) { initAudio(); setBgm(); } else stopBgm(); });
+  function counts() { var c = 0, m = 0; coins.forEach(function (k) { if (k.got) c++; }); mushrooms.forEach(function (k) { if (k.got) m++; }); return { coins: c + state.bonusCoins, mushrooms: m }; }
+  function remainingNow() { if (!state.startAt) return PAR_TIME; return Math.max(0, Math.round(PAR_TIME - state.elapsed)); }
+  function liveScore() { var c = counts(); return Math.max(0, c.coins * 10 + c.mushrooms * 50 + remainingNow() * 10 + (state.falls === 0 ? 100 : 0) - state.falls * 50); }
+  function updateHud() { var c = counts(); hudCoins.textContent = c.coins + "/" + (coins.length + qBlocks.length); hudMush.textContent = c.mushrooms + "/" + mushrooms.length; hudScore.textContent = liveScore(); hudTime.textContent = remainingNow(); }
+  function resetRun() {
+    state.x = 70; state.y = GROUND_Y; state.baseY = GROUND_Y; state.airT = 0; state.airDur = 0; state.blockedBy = null; state.bonusCoins = 0; state.falls = 0; state.elapsed = 0; state.flagAnim = 0; state.castleFlag = 0; state.fwCount = 0; state.dropVy = 0; state.finishT = 0; state.finishStartX = 0; state.finishStartY = GROUND_Y; state.fallVx = 0; state.particles = []; state.startAt = performance.now();
+    coins.forEach(function (k) { k.got = false; });
+    mushrooms.forEach(function (k) { k.got = false; });
+    qBlocks.forEach(function (q) { q.used = false; q.bump = 0; });
+    state.mode = "running"; updateHud();
+  }
+  function startGame() { coverOverlay.hidden = true; fallOverlay.hidden = true; el("scoreSection").hidden = true; resetRun(); initAudio(); setBgm(); }
+  function startNormalJump() {
+    if (state.mode !== "running") return;
+    state.mode = "jumping"; state.blockedBy = null; state.baseY = state.y;
+    state.jumpFrom = state.x; state.jumpTo = state.x + JUMP_DIST; state.peak = JUMP_PEAK; state.airT = 0; state.airDur = JUMP_AIR; sfxJump();
+  }
+  function addSparkle(x, y) { state.particles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 120 - 30, life: 0.5, heart: false, color: "#ffd23e" }); }
+  function burst(x, y, n, heart) { for (var i = 0; i < n; i++) state.particles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 320, vy: -Math.random() * 320 - 60, life: 1 + Math.random() * 0.8, heart: heart, color: ["#ff5d8f", "#ffd23e", "#5c94fc", "#2fae4e", "#e7402e"][i % 5] }); }
+  function pressJump() {
+    if (state.mode === "fallen") { retryFromPit(); return; }
+    if (state.mode === "running") startNormalJump();
+  }
+  function checkpointFor(x) {
+    var cp = 70;
+    segments.forEach(function (s) { var ox = s.type === "gap" ? s.gapStart : s.x; if (x > ox) cp = Math.max(cp, ox - 170); });
+    return cp;
+  }
+  function fallInto() {
+    state.fallVx = state.mode === "jumping" ? JUMP_DIST / JUMP_AIR : SPEED;
+    state.mode = "fallen"; state.falls++; sfxFall();
+    var title = el("fallTitle"); if (title) title.textContent = "哎呀，掉坑啦！";
+    setTimeout(function () { if (state.mode === "fallen") fallOverlay.hidden = false; }, 450);
+    updateHud();
+  }
+  function retryFromPit() {
+    var cp = checkpointFor(state.x);
+    state.x = cp; state.y = surfaceYAt(cp); state.baseY = state.y; state.airT = 0; state.blockedBy = null;
+    coins.forEach(function (k) { if (k.x > cp) k.got = false; });
+    mushrooms.forEach(function (k) { if (k.x > cp) k.got = false; });
+    qBlocks.forEach(function (q) { if (q.x > cp) { if (q.used) state.bonusCoins = Math.max(0, state.bonusCoins - 1); q.used = false; q.bump = 0; } });
+    state.mode = "running"; fallOverlay.hidden = true; updateHud();
+  }
+  function finishLevel() {
+    if (state.mode === "finishing" || state.mode === "done") return;
+    if (state.startAt) { state.elapsed = (performance.now() - state.startAt) / 1000; updateHud(); }
+    state.mode = "finishing"; state.finishT = 0; state.finishStartX = state.x; state.finishStartY = Math.max(state.y, GROUND_Y - 280); state.blockedBy = null; state.flagAnim = 0; state.castleFlag = 0; state.fwCount = 0;
+    stopBgm(); sfxFanfare(); sfxMushroom();
+    setTimeout(function () { if (state.mode === "finishing" || state.mode === "done") setBgm(); }, 1100);
+    burst(FLAG_X, state.y, 24, true);
+  }
+  var finalResult = null;
+  function completeFinish() {
+    var c = counts(), rem = remainingNow(), perfect = state.falls === 0;
+    var score = Math.max(0, c.coins * 10 + c.mushrooms * 50 + rem * 10 + (perfect ? 100 : 0) - state.falls * 50);
+    finalResult = { coins: c.coins, mushrooms: c.mushrooms, falls: state.falls, remaining: rem, perfect: perfect ? 1 : 0, score: score };
+    localStorage.setItem("weddingCleared", "1");
+    localStorage.setItem("weddingLastScore", JSON.stringify(finalResult));
+    el("finalCoins").textContent = c.coins; el("finalMush").textContent = c.mushrooms; el("finalFalls").textContent = state.falls; el("finalScore").textContent = score;
+    el("scoreSection").hidden = false; state.mode = "done";
+    setTimeout(function () { el("scoreSection").scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
+    var savedName = localStorage.getItem("weddingName") || ""; if (savedName) el("scoreName").value = savedName;
+  }
+  function update(dt) {
+    state.time += dt;
+    if (state.startAt && ["running", "jumping", "dropping", "fallen"].indexOf(state.mode) >= 0) state.elapsed = (performance.now() - state.startAt) / 1000;
+    for (var pi = state.particles.length - 1; pi >= 0; pi--) { var p = state.particles[pi]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt; if (p.life <= 0) state.particles.splice(pi, 1); }
+    qBlocks.forEach(function (q) { if (q.bump > 0) q.bump = Math.max(0, q.bump - dt * 3); });
+    if (state.mode === "running") {
+      state.x += SPEED * dt;
+      var hitPipe = null;
+      for (var i = 0; i < segments.length; i++) {
+        var s = segments[i];
+        if (s.type === "pipe" && state.x + 16 >= s.x && state.x < s.x + s.w) { hitPipe = s; break; }
+      }
+      if (hitPipe) { state.x = hitPipe.x - 18; state.blockedBy = hitPipe; }
+      else {
+        if (state.blockedBy && state.x > state.blockedBy.x + state.blockedBy.w + 24) state.blockedBy = null;
+        if (!groundExistsAt(state.x - 21)) fallInto();
+        else if (state.mode === "running") {
+          if (state.x >= RAMP_X + RAMP_W && state.y < GROUND_Y - 4) { state.mode = "dropping"; state.dropVy = 0; }
+          else { state.y = surfaceYAt(state.x); state.baseY = state.y; }
+        }
+      }
+    } else if (state.mode === "jumping") {
+      state.airT += dt; var u = Math.min(1, state.airT / state.airDur);
+      state.x = state.jumpFrom + (state.jumpTo - state.jumpFrom) * u;
+      state.y = state.baseY - 4 * state.peak * u * (1 - u);
+      qBlocks.forEach(function (q) {
+        if (Math.abs(state.x - (q.x + 20)) <= 28 && state.y - 45 <= q.y + 43) {
+          q.bump = Math.max(q.bump, 1);
+          if (!q.used) {
+            q.used = true; state.bonusCoins++; sfxCoin();
+            addSparkle(q.x + 20, q.y - 6); addSparkle(q.x + 30, q.y - 4); updateHud();
+          }
+        }
+      });
+      if (u >= 1) {
+        if (!groundExistsAt(state.x + 8)) fallInto();
+        else {
+          state.y = surfaceYAt(state.x); state.baseY = state.y;
+          state.mode = "running"; state.blockedBy = null;
+        }
+      }
+    } else if (state.mode === "dropping") {
+      state.x += SPEED * dt;
+      state.dropVy += 2000 * dt; state.y += state.dropVy * dt;
+      if (state.y >= GROUND_Y) { state.y = GROUND_Y; state.baseY = GROUND_Y; state.dropVy = 0; state.mode = "running"; }
+    } else if (state.mode === "fallen") {
+      var nx = state.x + state.fallVx * dt;
+      for (var gi = 0; gi < gaps.length; gi++) { var gp = gaps[gi]; if (state.x > gp.gapStart && nx > gp.gapEnd - 21) nx = Math.max(state.x, gp.gapEnd - 21); }
+      state.x = nx; state.fallVx = Math.max(0, state.fallVx - 300 * dt); state.y += 260 * dt;
+    }
+    else if (state.mode === "finishing") {
+      state.finishT += dt;
+      var ft = state.finishT;
+      if (ft < 1.0) {
+        var slideK = Math.min(1, ft / 0.14);
+        state.x = state.finishStartX + (FLAG_X + 24 - state.finishStartX) * slideK;
+        state.y = state.finishStartY + (GROUND_Y - state.finishStartY) * (ft / 1.0);
+        state.flagAnim = Math.min(1, ft / 1.0);
+      } else if (ft < 2.0) {
+        state.flagAnim = 1; state.y = GROUND_Y;
+        state.x = (FLAG_X + 24) + ((CASTLE_X + 119) - (FLAG_X + 24)) * ((ft - 1.0) / 1.0);
+      } else {
+        state.flagAnim = 1; state.x = CASTLE_X + 65; state.y = GROUND_Y;
+        state.castleFlag = Math.min(1, (ft - 2.0) / 1.0);
+      }
+      var fwTimes = [2.15, 2.5, 2.85, 3.2, 3.55];
+      var fwPos = [[CASTLE_X - 60, 170], [CASTLE_X + 190, 140], [CASTLE_X + 40, 90], [CASTLE_X + 230, 220], [CASTLE_X - 30, 250]];
+      while (state.fwCount < fwTimes.length && ft >= fwTimes[state.fwCount]) {
+        var fp = fwPos[state.fwCount]; burst(fp[0], fp[1], 30, state.fwCount % 2 === 0); state.fwCount++;
+      }
+      if (ft >= 4.1) completeFinish();
+    }
+    if ((state.mode === "running" || state.mode === "jumping" || state.mode === "dropping") && state.x >= FLAG_X - 6) finishLevel();
+    if (state.mode === "running" || state.mode === "jumping" || state.mode === "dropping") {
+      var centers = [{ cx: state.x, cy: state.y - 34 }, { cx: state.x - 54, cy: state.y - 30 }];
+      function touched(tx, ty, r) { return centers.some(function (c) { var dx = c.cx - tx, dy = c.cy - ty; return dx * dx + dy * dy < r * r; }); }
+      coins.forEach(function (k) { if (!k.got && touched(k.x, k.y, 46)) { k.got = true; sfxCoin(); addSparkle(k.x, k.y - 10); } });
+      mushrooms.forEach(function (m) { if (!m.got && touched(m.x, m.y - 12, 48)) { m.got = true; sfxMushroom(); burst(m.x, m.y - 20, 14, false); } });
+      updateHud();
+    }
+  }
+  function drawCloud(x, y, s) { ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y, 64 * s, 20 * s); ctx.fillRect(x + 14 * s, y - 14 * s, 36 * s, 16 * s); ctx.fillRect(x + 8 * s, y + 14 * s, 48 * s, 10 * s); }
+  function drawBrick(x, y, w, h) {
+    ctx.fillStyle = "#c84c0c"; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = "#000000"; ctx.fillRect(x, y + h - 3, w, 3); ctx.fillRect(x, y, w, 3);
+    ctx.fillStyle = "rgba(0,0,0,.35)"; for (var bx = x + 8; bx < x + w - 4; bx += 20) ctx.fillRect(bx, y + 4, 3, h - 8);
+  }
+  function drawPipe(x) {
+    var h = 72, topY = GROUND_Y - h;
+    ctx.fillStyle = "#00a800"; ctx.fillRect(x, topY, 56, h);
+    ctx.fillStyle = "#80d010"; ctx.fillRect(x + 6, topY, 12, h);
+    ctx.fillStyle = "#005800"; ctx.fillRect(x + 48, topY, 8, h);
+    ctx.fillStyle = "#00a800"; ctx.fillRect(x - 6, topY, 68, 22);
+    ctx.fillStyle = "#80d010"; ctx.fillRect(x, topY, 12, 22);
+    ctx.fillStyle = "#000"; ctx.fillRect(x - 6, topY + 20, 68, 3);
+  }
+  function drawCoin(x, y) {
+    var wob = Math.abs(Math.sin(state.time * 6 + x * 0.05)) * 0.7 + 0.3;
+    ctx.save(); ctx.translate(x, y); ctx.scale(wob, 1);
+    ctx.fillStyle = "#f8b800"; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#9c6b00"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#ffe27a"; ctx.fillRect(-3, -7, 6, 14);
+    ctx.restore();
+  }
+  function drawMushroom(x, y) {
+    ctx.fillStyle = "#f8ecd8"; ctx.fillRect(x - 9, y - 8, 18, 16);
+    ctx.fillStyle = "#000"; ctx.fillRect(x - 6, y - 2, 3, 4); ctx.fillRect(x + 4, y - 2, 3, 4);
+    ctx.fillStyle = "#e7402e"; ctx.beginPath(); ctx.arc(x, y - 8, 20, Math.PI, 0); ctx.fill(); ctx.fillRect(x - 20, y - 10, 40, 6);
+    ctx.fillStyle = "#fff"; [[-12, -22], [2, -28], [13, -18]].forEach(function (d) { ctx.beginPath(); ctx.arc(x + d[0], y + d[1], 5, 0, Math.PI * 2); ctx.fill(); });
+  }
+  function drawCastle(x) {
+    var base = GROUND_Y;
+    var poleX = x + 65, poleTop = GROUND_Y - 275;
+    ctx.fillStyle = "#888888"; ctx.fillRect(poleX - 2, poleTop, 4, 130);
+    if ((state.mode === "finishing" || state.mode === "done") && state.finishT >= 2.0) {
+      var fy = GROUND_Y - 165 - state.castleFlag * 95;
+      ctx.fillStyle = "#ff5d8f"; ctx.beginPath(); ctx.moveTo(poleX, fy); ctx.lineTo(poleX + 34, fy + 11); ctx.lineTo(poleX, fy + 22); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.fillText("♥", poleX + 12, fy + 16); ctx.textAlign = "left";
+    }
+    drawBrick(x, base - 120, 130, 120); drawBrick(x + 18, base - 165, 34, 50); drawBrick(x + 78, base - 165, 34, 50);
+    ctx.fillStyle = "#c84c0c"; [0, 22, 44, 66, 88, 110].forEach(function (dx) { ctx.fillRect(x + dx, base - 138, 14, 18); });
+    ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(x + 65, base - 62, 22, Math.PI, 0); ctx.fill(); ctx.fillRect(x + 43, base - 62, 44, 62);
+    ctx.fillStyle = "#ffd23e"; ctx.fillRect(x + 57, base - 100, 16, 20);
+  }
+  function drawFlag() {
+    var x = state.camX >= 0 ? FLAG_X - state.camX : FLAG_X, top = GROUND_Y - 280;
+    ctx.fillStyle = "#888"; ctx.fillRect(x - 3, top, 6, 280);
+    ctx.fillStyle = "#ffd23e"; ctx.beginPath(); ctx.arc(x, top - 6, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#e7402e"; ctx.fillRect(x - 26, GROUND_Y - 14, 52, 14);
+    var fy = top + 18 + state.flagAnim * 205;
+    ctx.fillStyle = "#ff5d8f"; ctx.beginPath(); ctx.moveTo(x - 4, fy); ctx.lineTo(x - 58, fy + 20); ctx.lineTo(x - 4, fy + 40); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 15px sans-serif"; ctx.textAlign = "center"; ctx.fillText("♥", x - 24, fy + 27); ctx.textAlign = "left";
+  }
+  function drawRamp() {
+    var rx = RAMP_X - state.camX, edgeX = RAMP_X + RAMP_W - state.camX;
+    if (edgeX < -160 || rx > VW + 80) return;
+    function rampPath() {
+      ctx.beginPath();
+      ctx.moveTo(rx, GROUND_Y);
+      ctx.lineTo(rx + RAMP_W, GROUND_Y - RAMP_H);
+      ctx.lineTo(edgeX, GROUND_Y - RAMP_H);
+      ctx.lineTo(edgeX, GROUND_Y);
+      ctx.closePath();
+    }
+    rampPath();
+    ctx.fillStyle = "#d98a2b"; ctx.fill();
+    ctx.strokeStyle = "#000000"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.save(); rampPath(); ctx.clip();
+    ctx.strokeStyle = "rgba(0,0,0,.24)"; ctx.lineWidth = 2;
+    for (var bx = rx - RAMP_H; bx < edgeX + 40; bx += 36) { ctx.beginPath(); ctx.moveTo(bx, GROUND_Y); ctx.lineTo(bx + RAMP_H, GROUND_Y - RAMP_H); ctx.stroke(); }
+    for (var ly = GROUND_Y - 26; ly > GROUND_Y - RAMP_H; ly -= 26) { ctx.beginPath(); ctx.moveTo(rx, ly); ctx.lineTo(edgeX, ly); ctx.stroke(); }
+    ctx.restore();
+    ctx.strokeStyle = "#ffd23e"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(rx, GROUND_Y - 2); ctx.lineTo(rx + RAMP_W, GROUND_Y - RAMP_H); ctx.lineTo(edgeX, GROUND_Y - RAMP_H); ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.font = "900 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("↑", rx + RAMP_W * 0.62, GROUND_Y - RAMP_H * 0.52 - 10); ctx.textAlign = "left";
+  }
+  function draw() {
+    var camX = Math.max(0, Math.min(WORLD_END - VW, state.x - VW * 0.34));
+    state.camX = camX;
+    var grad = ctx.createLinearGradient(0, 0, 0, VH);
+    grad.addColorStop(0, "#5c94fc"); grad.addColorStop(0.6, "#8fc7ff"); grad.addColorStop(1, "#cfeaff");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, VW, VH);
+    ctx.fillStyle = "#ffe27a"; ctx.fillRect(336, 36, 44, 44);
+    ctx.fillStyle = "#fff2b3"; ctx.fillRect(344, 44, 28, 28);
+    for (var ci = 0; ci < 7; ci++) { var cxp = ((ci * 290 - camX * 0.3) % (VW + 220) + VW + 220) % (VW + 220) - 110; drawCloud(cxp, 52 + (ci % 3) * 44, 0.9); }
+    ctx.fillStyle = "#7dd069";
+    for (var hi = 0; hi < 6; hi++) { var hx = hi * 340 - (camX * 0.55 % 340) - 60; ctx.beginPath(); ctx.arc(hx + 90, GROUND_Y + 14, 105, Math.PI, 0); ctx.fill(); ctx.beginPath(); ctx.arc(hx + 230, GROUND_Y + 14, 70, Math.PI, 0); ctx.fill(); }
+    var sx = function (wx) { return wx - camX; };
+    var startTile = Math.floor(camX / TILE) * TILE;
+    for (var gx = startTile; gx < camX + VW + TILE; gx += TILE) {
+      if (!groundExistsAt(gx + TILE / 2)) { ctx.fillStyle = "#000"; ctx.fillRect(sx(gx), GROUND_Y, TILE, VH - GROUND_Y); continue; }
+      for (var row = 0; row < 3; row++) {
+        var gy = GROUND_Y + row * 34;
+        ctx.fillStyle = row === 0 ? "#e2703a" : "#c84c0c"; ctx.fillRect(sx(gx), gy, TILE, 34);
+        ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.fillRect(sx(gx), gy + 30, TILE, 4);
+        if ((gx / TILE + row) % 2 === 0) ctx.fillRect(sx(gx) + 8, gy + 10, 10, 6);
+      }
+      ctx.fillStyle = "#2fae4e"; ctx.fillRect(sx(gx), GROUND_Y - 6, TILE, 8);
+    }
+    segments.forEach(function (s) { if (s.type === "pipe" && s.x > camX - 90 && s.x < camX + VW + 90) drawPipe(sx(s.x)); });
+    var qChar = ["?", "♥", "喜", "?"][Math.floor(state.time * 2) % 4];
+    qBlocks.forEach(function (q) {
+      if (q.x < camX - 70 || q.x > camX + VW + 70) return;
+      var bumpY = q.bump > 0 ? Math.sin(q.bump * Math.PI) * -10 : 0;
+      ctx.fillStyle = "#f8b800"; ctx.fillRect(sx(q.x), q.y + bumpY, 40, 40);
+      ctx.strokeStyle = "#000"; ctx.lineWidth = 3; ctx.strokeRect(sx(q.x), q.y + bumpY, 40, 40);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 26px sans-serif"; ctx.textAlign = "center"; ctx.fillText(qChar, sx(q.x) + 20, q.y + bumpY + 30); ctx.textAlign = "left";
+    });
+    coins.forEach(function (k) { if (!k.got && k.x > camX - 40 && k.x < camX + VW + 40) drawCoin(sx(k.x), k.y + Math.sin(state.time * 3 + k.x) * 2); });
+    mushrooms.forEach(function (m) { if (!m.got && m.x > camX - 60 && m.x < camX + VW + 60) drawMushroom(sx(m.x), m.y); });
+    drawRamp();
+    if (FLAG_X > camX - 140 && FLAG_X < camX + VW + 160) drawFlag();
+    if (CASTLE_X > camX - 220 && CASTLE_X < camX + VW + 220) drawCastle(sx(CASTLE_X));
+    if (state.mode === "running") {
+      if (state.blockedBy) {
+        var bx = sx(state.x) - 18;
+        ctx.save();
+        ctx.font = "900 18px sans-serif";
+        ctx.textAlign = "center";
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "#ffffff";
+        ctx.strokeText("水管挡住啦！点一下跳过去", bx, GROUND_Y - 122);
+        ctx.fillStyle = "#b92c1a";
+        ctx.fillText("水管挡住啦！点一下跳过去", bx, GROUND_Y - 122);
+        ctx.restore();
+      }
+    }
+    var pose = (state.mode === "jumping" || state.mode === "dropping" || (state.mode === "finishing" && state.finishT < 1.0)) ? "jump" : (Math.floor(state.time * 10) % 2 === 0 ? "runA" : "runB");
+    var bob = state.mode === "running" ? Math.abs(Math.sin(state.time * 18)) * 3 : 0;
+    var feetY = state.y - bob;
+    var ending = state.mode === "finishing" || state.mode === "done";
+    var brideIn = ending && state.finishT >= 2.0, groomIn = ending && state.x >= CASTLE_X + 65;
+    ctx.fillStyle = "rgba(0,0,0,.25)";
+    if (!groomIn) { ctx.beginPath(); ctx.ellipse(sx(state.x), GROUND_Y + 8, 24, 7, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (!brideIn) { ctx.beginPath(); ctx.ellipse(sx(state.x - 54), GROUND_Y + 8, 22, 7, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (!brideIn) drawBride(sx(state.x - 54), feetY, pose);
+    if (!groomIn) drawGroom(sx(state.x), feetY, pose);
+    state.particles.forEach(function (p) {
+      if (p.heart) { ctx.fillStyle = p.color; ctx.font = "16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("♥", sx(p.x), p.y); ctx.textAlign = "left"; }
+      else { ctx.globalAlpha = Math.max(0, Math.min(1, p.life)); ctx.fillStyle = p.color; ctx.fillRect(sx(p.x) - 3, p.y - 3, 6, 6); ctx.globalAlpha = 1; }
+    });
+    if (ending && state.finishT >= 2.8) {
+      ctx.font = "900 24px sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 6; ctx.strokeStyle = "#000000";
+      ctx.strokeText("欢迎来喝喜酒！", VW / 2, VH - 26); ctx.fillStyle = "#ffd23e"; ctx.fillText("欢迎来喝喜酒！", VW / 2, VH - 26); ctx.textAlign = "left";
+    }
+  }
+  function frame(ts) { var dt = Math.min(0.05, (ts - state.lastTs) / 1000 || 0.016); state.lastTs = ts; update(dt); draw(); requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+  var stage = el("stageWrap");
+  stage.addEventListener("pointerdown", function (e) { if (state.mode === "cover" || !coverOverlay.hidden) return; e.preventDefault(); pressJump(); });
+  canvas.addEventListener("touchstart", function (e) { e.preventDefault(); }, { passive: false });
+  window.addEventListener("keydown", function (e) {
+    if (e.code !== "Space") return;
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON") return;
+    e.preventDefault();
+    if (state.mode === "cover") startGame(); else pressJump();
+  });
+  el("startBtn").addEventListener("click", startGame);
+  el("retryBtn").addEventListener("click", retryFromPit);
+  fallOverlay.addEventListener("pointerdown", function () { retryFromPit(); });
+  el("skipBtn").addEventListener("click", function () { resumeAudio(); coverOverlay.hidden = true; el("inviteSection").scrollIntoView({ behavior: "smooth" }); });
+  function resumeAudio() { initAudio(); setBgm(); }
+  document.addEventListener("pointerdown", resumeAudio, { capture: true });
+  document.addEventListener("touchstart", resumeAudio, { capture: true, passive: true });
+  document.addEventListener("keydown", resumeAudio, { capture: true });
+  document.addEventListener("WeixinJSBridgeReady", resumeAudio, false);
+  window.addEventListener("pageshow", resumeAudio);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) resumeAudio(); });
+  if (window.WeixinJSBridge) resumeAudio();
+  if (clearedBefore) {
+    el("startBtn").textContent = "🎮 再来一次";
+    el("clearedHint").hidden = false;
+    setTimeout(function () { el("inviteSection").scrollIntoView(); }, 150);
+  }
+  updateHud();
+  function setText(id, v) { var n = el(id); if (n && v) n.textContent = v; }
+  setText("groomName", W.groomName);
+  setText("brideName", W.brideName);
+  setText("inviteCopy", W.inviteCopy);
+  setText("dateText", [W.dateText, W.weekText, W.sessionText].filter(Boolean).join(" · "));
+  setText("startTimeText", W.startTimeText);
+  setText("venueText", W.venueText);
+  setText("addressText", W.addressText);
+  document.title = W.shareTitle || document.title;
+  var descMeta = document.querySelector('meta[name="description"]');
+  if (descMeta && W.shareDesc) descMeta.setAttribute("content", W.shareDesc);
+  var photo = el("couplePhoto"), photoCap = el("photoPlaceholder");
+  if (W.photoSrc) {
+    var probe = new Image();
+    probe.onload = function () { photo.src = W.photoSrc; photoCap.hidden = true; };
+    probe.onerror = function () { photo.src = "assets/couple-photo.svg"; photoCap.hidden = false; };
+    probe.src = W.photoSrc;
+  }
+  var q = encodeURIComponent(W.mapQuery || W.addressText || "");
+  el("navAmap").href = "https://uri.amap.com/search?keyword=" + q + "&city=%E6%A1%90%E4%B9%A1%E5%B8%82";
+  el("navBaidu").href = "https://map.baidu.com/search/" + q;
+  function inviteMsg(t) { el("inviteMsg").textContent = t || ""; }
+  function fallbackCopy(txt) { var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); }
+  el("copyAddrBtn").addEventListener("click", function () {
+    var txt = (W.addressText || "") + " " + (W.dateText || "");
+    function done() { inviteMsg("✅ 地址已复制，快去导航吧！"); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt); done(); });
+    else { fallbackCopy(txt); done(); }
+  });
+  el("shareBtn").addEventListener("click", function () {
+    var data = { title: W.shareTitle || "我们结婚啦！", text: W.shareDesc || "", url: location.href };
+    if (navigator.share) navigator.share(data).then(function () { inviteMsg("💌 分享成功，谢谢！"); }, function () {});
+    else { fallbackCopy(location.href); inviteMsg("✅ 链接已复制！微信里请点右上角「···」分享到朋友圈/好友"); }
+  });
+  el("replayBtn").addEventListener("click", function () { el("gameSection").scrollIntoView({ behavior: "smooth" }); setTimeout(startGame, 350); });
+  var dmList = [], myEntryId = localStorage.getItem("weddingEntryId") || "";
+  var adminToken = sessionStorage.getItem("weddingAdmin") || "";
+  var dmStage = el("danmakuStage");
+  function fmtTime(ts) { var d = new Date(ts); function p(n) { return (n < 10 ? "0" : "") + n; } return p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
+  function renderLeaderboard(scores) {
+    var ol = el("leaderboard"); ol.innerHTML = "";
+    if (!scores.length) { ol.innerHTML = "<li><span class='lb-name'>还没有人上榜，快来拿第一！🏆</span></li>"; return; }
+    scores.forEach(function (s) {
+      var li = document.createElement("li"); if (s.id === myEntryId) li.className = "me";
+      var left = document.createElement("span"); left.className = "lb-name"; left.textContent = s.name;
+      var right = document.createElement("span"); right.textContent = "⭐" + s.score + " · 🪙" + s.coins + " · 剩" + s.remaining + "s" + (s.perfect ? " · 零掉坑👑" : "");
+      li.appendChild(left); li.appendChild(right); ol.appendChild(li);
+    });
+  }
+  function renderDanmakuList() {
+    var ul = el("danmakuList"); ul.innerHTML = "";
+    dmList.slice().reverse().slice(0, 30).forEach(function (d) {
+      var li = document.createElement("li");
+      var main = document.createElement("span");
+      var nm = document.createElement("span"); nm.className = "dm-name"; nm.textContent = d.name + "：";
+      var tx = document.createElement("span"); tx.textContent = d.text;
+      var tm = document.createElement("span"); tm.className = "dm-time"; tm.textContent = fmtTime(d.createdAt);
+      main.appendChild(nm); main.appendChild(tx); main.appendChild(document.createTextNode("  ")); main.appendChild(tm);
+      li.appendChild(main);
+      if (adminToken) { var del = document.createElement("button"); del.type = "button"; del.className = "dm-del"; del.textContent = "删除"; del.addEventListener("click", function () { deleteDanmaku(d.id); }); li.appendChild(del); }
+      ul.appendChild(li);
+    });
+  }
+  function spawnFlyDanmaku(item) {
+    if (!dmStage || !item) return;
+    var div = document.createElement("div"); div.className = "danmaku-fly";
+    div.textContent = item.name + "：" + item.text;
+    div.style.top = (8 + Math.random() * 70) + "%";
+    div.style.animationDuration = (9 + Math.random() * 5) + "s";
+    div.style.color = ["#fff", "#ffd23e", "#ffb3c6", "#b3e5fc"][Math.floor(Math.random() * 4)];
+    dmStage.appendChild(div);
+    setTimeout(function () { div.remove(); }, 15000);
+  }
+  function fetchState() {
+    return fetch("/api/state").then(function (r) { return r.json(); }).then(function (data) { dmList = data.danmaku || []; renderLeaderboard(data.scores || []); renderDanmakuList(); return data; }).catch(function () { return null; });
+  }
+  fetchState();
+  setInterval(function () { if (dmList.length && Math.random() < 0.8) spawnFlyDanmaku(dmList[Math.floor(Math.random() * dmList.length)]); }, 3200);
+  setInterval(function () { var r = el("inviteSection").getBoundingClientRect(); if (r.top < window.innerHeight && r.bottom > 0 && dmList.length && Math.random() < 0.6) spawnFlyDanmaku(dmList[Math.floor(Math.random() * dmList.length)]); }, 2000);
+  el("scoreForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!finalResult) { el("scoreMsg").textContent = "先通关一次，再上榜哦！🎮"; return; }
+    var name = el("scoreName").value.trim() || localStorage.getItem("weddingName") || "匿名亲友";
+    localStorage.setItem("weddingName", name);
+    fetch("/api/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ name: name }, finalResult)) })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.error) { el("scoreMsg").textContent = "😅 " + data.error; return; }
+        myEntryId = data.entry.id; localStorage.setItem("weddingEntryId", myEntryId);
+        renderLeaderboard(data.scores || []);
+        var rank = (data.scores || []).findIndex(function (s) { return s.id === myEntryId; }) + 1;
+        el("scoreMsg").textContent = "🎉 上榜成功！当前第 " + rank + " 名，恭喜" + name + "！";
+      })
+      .catch(function () { el("scoreMsg").textContent = "😅 网络开小差，纪录先留在本地啦"; });
+  });
+  var QUICK = ["新婚快乐！", "百年好合！", "早生贵子！", "天长地久！", "恭喜恭喜！", "欢迎来喝喜酒！"];
+  var quickBox = el("quickPhrases");
+  QUICK.forEach(function (t) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", function () { sendDanmaku(t); }); quickBox.appendChild(b); });
+  el("danmakuText").addEventListener("input", function () { el("danmakuCount").textContent = el("danmakuText").value.length + "/30"; });
+  el("danmakuForm").addEventListener("submit", function (e) { e.preventDefault(); sendDanmaku(el("danmakuText").value.trim()); });
+  var dmBusy = false;
+  function sendDanmaku(text) {
+    if (dmBusy) { el("danmakuMsg").textContent = "⏳ 慢一点，5 秒后再发"; return; }
+    if (!text) { el("danmakuMsg").textContent = "先写一句祝福吧 💌"; return; }
+    var name = el("danmakuName").value.trim() || "匿名亲友";
+    dmBusy = true;
+    fetch("/api/danmaku", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, text: text.slice(0, 30) }) })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.error) { el("danmakuMsg").textContent = "😅 " + data.error; return; }
+        dmList = data.danmaku || dmList; renderDanmakuList();
+        if (data.entry) spawnFlyDanmaku(data.entry);
+        el("danmakuText").value = ""; el("danmakuCount").textContent = "0/30";
+        el("danmakuMsg").textContent = "🎉 祝福已发射！";
+      })
+      .catch(function () { el("danmakuMsg").textContent = "😅 网络开小差，稍后再试"; })
+      .then(function () { setTimeout(function () { dmBusy = false; }, 5000); });
+  }
+  function deleteDanmaku(id) {
+    fetch("/api/danmaku/" + encodeURIComponent(id), { method: "DELETE", headers: { "x-admin-token": adminToken } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.error) { el("danmakuMsg").textContent = "😅 " + data.error; return; }
+        dmList = data.danmaku || dmList; renderDanmakuList();
+        el("danmakuMsg").textContent = "🗑️ 已删除一条弹幕";
+      })
+      .catch(function () { el("danmakuMsg").textContent = "😅 网络开小差"; });
+  }
+  el("adminToggleBtn").addEventListener("click", function () {
+    var v = el("adminToken").value.trim();
+    if (!v) { el("danmakuMsg").textContent = "先填管理员口令 🔐"; return; }
+    adminToken = v; sessionStorage.setItem("weddingAdmin", v); renderDanmakuList();
+    el("danmakuMsg").textContent = "🔐 管理模式已开启，弹幕旁出现删除按钮";
+  });
+  if (adminToken) el("adminToken").value = adminToken;
+  resumeAudio();
+})();

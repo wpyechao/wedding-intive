@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <rect width="800" height="600" fill="#fff3f6"/>
+  <rect x="24" y="24" width="752" height="552" fill="none" stroke="#e7402e" stroke-width="8" stroke-dasharray="24 14"/>
+  <text x="400" y="285" font-family="sans-serif" font-size="72" text-anchor="middle" fill="#c93a2c">真实照片待填</text>
+  <text x="400" y="350" font-family="sans-serif" font-size="30" text-anchor="middle" fill="#8a5a52">把照片保存为 couple-photo.jpg 即可自动显示</text>
+</svg>

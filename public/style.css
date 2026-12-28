@@ -1,0 +1,137 @@
+:root {
+  --red: #e7402e; --red-dark: #b92c1a; --sky: #5c94fc; --gold: #f8b800;
+  --ink: #2b1a12; --cream: #fff8ee; --pink: #ff8fab;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  background: #20242e; color: var(--ink);
+}
+button, input { font: inherit; }
+
+/* ---------- 游戏区 ---------- */
+.game-section {
+  max-width: 520px; margin: 0 auto; padding: 12px 12px 8px; position: relative;
+  background: linear-gradient(#87ceeb 0%, #5c94fc 55%, #3f6fd8 100%);
+  min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
+}
+.topbar { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.logo { font-weight: 900; letter-spacing: 1px; color: #fff; text-shadow: 2px 2px 0 var(--red-dark); font-size: 16px; background: rgba(0,0,0,.45); padding: 5px 10px; border-radius: 999px; }
+.top-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.mini-btn {
+  border: 2px solid #fff; background: rgba(0,0,0,.65); color: #fff; border-radius: 999px;
+  padding: 5px 10px; font-size: 12px; cursor: pointer;
+}
+.hud {
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 10px 0;
+  color: #fff; font-weight: 800; text-shadow: 1px 1px 0 #000;
+}
+.hud span { background: rgba(0,0,0,.65); border-radius: 8px; padding: 4px 10px; font-size: 14px; }
+.stage-wrap { position: relative; width: min(100%, 420px); aspect-ratio: 420 / 640; touch-action: none; }
+canvas#gameCanvas {
+  width: 100%; height: 100%; display: block; border: 4px solid #000; border-radius: 6px;
+  image-rendering: pixelated; background: var(--sky); cursor: pointer;
+}
+.overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(20, 10, 5, .55); z-index: 10; padding: 16px;
+}
+.overlay[hidden] { display: none !important; }
+.overlay-card {
+  background: var(--cream); border: 4px solid #111; border-radius: 14px; box-shadow: 8px 8px 0 #111;
+  padding: 22px 18px; text-align: center; max-width: 360px; width: 100%;
+}
+.overlay-card h1 { margin: 6px 0; font-size: 24px; color: var(--red-dark); }
+.overlay-card h2 { margin: 6px 0; font-size: 20px; color: var(--red-dark); }
+.overlay-card p { margin: 4px 0; font-size: 14px; line-height: 1.6; }
+.overlay-emoji { font-size: 44px; }
+.overlay-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.hint { color: #8a5a52; font-size: 12px !important; margin-top: 10px !important; }
+.big-btn {
+  border: 3px solid #111; border-radius: 12px; background: #fff; color: var(--ink);
+  padding: 12px 18px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #111;
+  font-size: 16px; text-decoration: none; display: inline-block; text-align: center;
+}
+.big-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #111; }
+.big-btn.primary { background: #b92c1a; color: #fff; }
+.big-btn:disabled { opacity: .5; cursor: not-allowed; }
+.tap-hint { color: #fff; font-weight: 800; text-shadow: 1px 1px 0 #000; font-size: 13px; margin: 10px 0 4px; }
+
+/* ---------- 结算 & 请柬 ---------- */
+.section, .invite {
+  max-width: 520px; margin: 0 auto; background: var(--cream);
+  padding: 28px 20px 40px; position: relative; overflow: hidden;
+}
+.section[hidden] { display: none !important; }
+.section h2, .bless-box h2 { text-align: center; color: var(--red-dark); margin: 8px 0 4px; }
+.section-sub { text-align: center; color: #8a5a52; font-size: 13px; margin: 4px 0 14px; line-height: 1.6; }
+.score-box {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #fff;
+  border: 3px solid #111; border-radius: 12px; padding: 14px; box-shadow: 5px 5px 0 #111; font-size: 15px;
+}
+.score-total { grid-column: 1 / -1; text-align: center; font-size: 20px; color: var(--red-dark); }
+.inline-form, .danmaku-send-row { display: flex; gap: 8px; margin-top: 14px; }
+.inline-form input, .danmaku-form input, .admin-row input {
+  flex: 1; min-width: 0; border: 3px solid #111; border-radius: 12px; padding: 10px 12px; background: #fff;
+}
+.leaderboard { margin: 16px 0 0; padding-left: 0; list-style: none; counter-reset: rank; }
+.leaderboard li {
+  counter-increment: rank; display: flex; justify-content: space-between; gap: 8px;
+  background: #fff; border: 2px solid #111; border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; font-size: 14px;
+}
+.leaderboard li::before { content: counter(rank) ". "; font-weight: 900; color: var(--red); min-width: 30px; }
+.leaderboard .lb-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.leaderboard .me { background: #ffe9a8; }
+.msg { min-height: 20px; text-align: center; color: var(--red-dark); font-size: 13px; font-weight: 800; }
+
+.danmaku-stage { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.danmaku-fly {
+  position: absolute; white-space: nowrap; font-weight: 900; color: #fff;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  animation: fly linear both; font-size: 15px;
+}
+@keyframes fly { from { transform: translateX(110vw); } to { transform: translateX(-120%); } }
+.invite-kicker { text-align: center; letter-spacing: 3px; color: #b92c1a; font-weight: 900; font-size: 12px; margin: 0; }
+.invite-title { text-align: center; font-size: clamp(36px, 10vw, 54px); margin: 10px 0 4px; color: #b92c1a; text-shadow: 3px 3px 0 #ffd166; }
+.invite-narrator { text-align: center; color: #8a5a52; font-size: 14px; margin: 0 0 10px; }
+.names { text-align: center; font-size: clamp(24px, 7vw, 34px); font-weight: 900; margin: 12px 0; }
+.names .heart { color: var(--red); animation: beat 1s infinite; display: inline-block; }
+@keyframes beat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+.invite-copy { text-align: center; font-size: 16px; line-height: 1.8; margin: 8px auto 20px; max-width: 420px; }
+.photo-frame {
+  margin: 0 auto 20px; max-width: 420px; background: #fff; border: 4px solid #111; border-radius: 12px;
+  box-shadow: 6px 6px 0 #111; padding: 10px; transform: rotate(-1.5deg); text-align: center;
+}
+.photo-frame img { width: 100%; height: auto; display: block; border-radius: 6px; }
+.photo-frame figcaption { padding: 10px 6px 4px; font-weight: 800; color: #8a5a52; font-size: 14px; line-height: 1.7; }
+.photo-frame figcaption small { font-weight: 500; }
+.info-card { background: #fff; border: 3px solid #111; border-radius: 12px; box-shadow: 5px 5px 0 #111; padding: 6px 16px; max-width: 440px; margin: 0 auto; }
+.info-row { display: flex; gap: 12px; padding: 12px 0; border-bottom: 2px dashed #ffd9d2; font-size: 15px; }
+.info-row:last-child { border-bottom: none; }
+.info-row span { min-width: 70px; color: #8a5a52; font-weight: 800; }
+.info-row b { flex: 1; line-height: 1.6; }
+.invite-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px auto 0; max-width: 440px; }
+.invite-btns .big-btn { width: 100%; font-size: 15px; padding: 12px 8px; }
+.bless-box { margin-top: 30px; border-top: 3px dashed #ffb3a7; padding-top: 18px; }
+.quick-phrases { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 4px; }
+.quick-phrases button {
+  border: 2px solid #111; background: #ffe3ec; border-radius: 999px; padding: 7px 14px;
+  font-weight: 800; cursor: pointer; font-size: 14px;
+}
+.quick-phrases button:active { transform: scale(.95); }
+.danmaku-form input { margin-bottom: 8px; width: 100%; }
+.danmaku-send-row { align-items: center; margin-top: 0; }
+.danmaku-send-row #danmakuCount { font-size: 12px; color: #8a5a52; white-space: nowrap; }
+.admin-row { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
+.admin-row .mini-btn { background: #fff; color: var(--ink); border-color: #111; box-shadow: 0 3px 0 #111; white-space: nowrap; }
+.danmaku-list { list-style: none; margin: 12px 0 0; padding: 0; max-height: 260px; overflow: auto; }
+.danmaku-list li {
+  background: #fff; border: 2px solid #eee0da; border-radius: 10px; padding: 8px 12px; margin-bottom: 8px;
+  font-size: 14px; display: flex; justify-content: space-between; gap: 8px; align-items: center;
+}
+.danmaku-list .dm-name { color: var(--red-dark); font-weight: 900; }
+.danmaku-list .dm-time { color: #b09a92; font-size: 11px; white-space: nowrap; }
+.dm-del { border: 2px solid #111; background: #ffe3e3; border-radius: 8px; padding: 2px 8px; font-size: 12px; cursor: pointer; flex-shrink: 0; }
+.footer-note { text-align: center; color: #8a5a52; font-weight: 800; margin-top: 28px; font-size: 14px; }
+@media (max-width: 380px) { .invite-btns { grid-template-columns: 1fr; } }

@@ -1,0 +1,125 @@
+// 电子婚礼请柬后端：Node 标准库，零依赖。
+// 接口：GET /api/state（排行榜+弹幕）、POST /api/score、POST /api/danmaku、DELETE /api/danmaku/:id（管理员）
+// 数据文件 data.json 与本文件同目录，部署时注意持久化/备份。
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+
+const PORT = process.env.PORT || 8080;
+const ROOT = path.join(__dirname, "public");
+const DATA_FILE = path.join(__dirname, "data.json");
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "wedding2027"; // 上线前务必改掉！
+
+const BANNED = ["http", "www.", "赌博", "博彩", "代开发票", "加微信", "vx:", "qq:"];
+const lastDanmakuAt = new Map();
+
+function loadData() {
+  try {
+    const raw = fs.readFileSync(DATA_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.scores) && Array.isArray(parsed.danmaku)) return parsed;
+  } catch {}
+  return { scores: [], danmaku: [] };
+}
+let db = loadData();
+
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2), "utf8"); } catch (e) { console.error("save failed", e); }
+  }, 100);
+}
+
+function cleanText(s, max) {
+  return String(s ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+function hasBadWord(t) {
+  const low = t.toLowerCase();
+  if (BANNED.some((w) => low.includes(w))) return true;
+  if (/1[3-9]\d{9}/.test(t)) return true; // 手机号
+  return false;
+}
+function sendJson(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(body);
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on("data", (c) => { size += c.length; if (size > 16384) reject(new Error("too large")); else chunks.push(c); });
+    req.on("end", () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}")); } catch { resolve({}); } });
+    req.on("error", reject);
+  });
+}
+function sortedScores() {
+  return [...db.scores].sort((a, b) => b.score - a.score || b.remaining - a.remaining || a.createdAt - b.createdAt).slice(0, 50);
+}
+
+const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp" };
+function serveStatic(req, res, pathname) {
+  const rel = pathname === "/" ? "index.html" : pathname.replace(/^\//, "");
+  const file = path.normalize(path.join(ROOT, rel));
+  if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end("Forbidden"); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("Not Found"); }
+    res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream" });
+    res.end(data);
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  const p = url.pathname;
+  try {
+    if (req.method === "GET" && p === "/api/state") {
+      return sendJson(res, 200, { scores: sortedScores(), danmaku: db.danmaku.slice(-120) });
+    }
+    if (req.method === "POST" && p === "/api/score") {
+      const b = await readBody(req);
+      const name = cleanText(b.name, 16) || "匿名亲友";
+      if (hasBadWord(name)) return sendJson(res, 400, { error: "名字不合法" });
+      const coins = Math.max(0, Math.min(999, Number(b.coins) || 0));
+      const mushrooms = Math.max(0, Math.min(99, Number(b.mushrooms) || 0));
+      const falls = Math.max(0, Math.min(999, Number(b.falls) || 0));
+      const remaining = Math.max(0, Math.min(999, Number(b.remaining) || 0));
+      const perfect = b.perfect ? 1 : 0;
+      let score = Number(b.score);
+      if (!Number.isFinite(score)) score = coins * 10 + mushrooms * 50 + remaining * 10 + perfect * 100 - falls * 50;
+      score = Math.max(0, Math.min(999999, Math.round(score)));
+      const entry = { id: crypto.randomUUID(), name, score, coins, mushrooms, falls, remaining, perfect, createdAt: Date.now() };
+      db.scores.push(entry); save();
+      return sendJson(res, 201, { entry, scores: sortedScores() });
+    }
+    if (req.method === "POST" && p === "/api/danmaku") {
+      const ip = req.headers["x-forwarded-for"]?.toString().split(",")[0] || req.socket.remoteAddress || "unknown";
+      const now = Date.now();
+      if (lastDanmakuAt.get(ip) && now - lastDanmakuAt.get(ip) < 5000) return sendJson(res, 429, { error: "发太快啦，5 秒后再试" });
+      const b = await readBody(req);
+      const name = cleanText(b.name, 16) || "匿名亲友";
+      const text = cleanText(b.text, 30);
+      if (!text) return sendJson(res, 400, { error: "祝福内容不能为空" });
+      if (hasBadWord(name) || hasBadWord(text)) return sendJson(res, 400, { error: "内容不合法（禁止链接/手机号等）" });
+      lastDanmakuAt.set(ip, now);
+      const entry = { id: crypto.randomUUID(), name, text, createdAt: now };
+      db.danmaku.push(entry); if (db.danmaku.length > 500) db.danmaku = db.danmaku.slice(-500);
+      save();
+      return sendJson(res, 201, { entry, danmaku: db.danmaku.slice(-120) });
+    }
+    if (req.method === "DELETE" && p.startsWith("/api/danmaku/")) {
+      if ((req.headers["x-admin-token"] || "") !== ADMIN_TOKEN) return sendJson(res, 403, { error: "管理员口令不对" });
+      const id = decodeURIComponent(p.slice("/api/danmaku/".length));
+      db.danmaku = db.danmaku.filter((d) => d.id !== id); save();
+      return sendJson(res, 200, { ok: true, danmaku: db.danmaku.slice(-120) });
+    }
+    if (req.method === "GET") return serveStatic(req, res, p);
+    res.writeHead(405); res.end("Method Not Allowed");
+  } catch (e) {
+    console.error(e);
+    sendJson(res, 500, { error: "服务器开小差啦" });
+  }
+});
+
+server.listen(PORT, () => console.log(`Wedding invite running at http://localhost:${PORT}`));

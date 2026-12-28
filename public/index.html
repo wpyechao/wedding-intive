@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>我们结婚啦！欢迎来喝喜酒</title>
+<meta name="description" content="2027年5月2日晚宴 · 桐乡市平家门——先通关，再看请柬！">
+<meta property="og:type" content="website">
+<meta property="og:title" content="我们结婚啦！欢迎来喝喜酒">
+<meta property="og:description" content="2027年5月2日晚宴 · 桐乡市平家门——双人通关小游戏等你来玩！">
+<meta property="og:image" content="assets/couple-photo.jpg">
+<meta name="theme-color" content="#e7402e">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ 游戏区 ============ -->
+<section id="gameSection" class="game-section">
+  <header class="topbar">
+    <div class="logo">🍄 SUPER WEDDING</div>
+    <div class="top-actions">
+      <button id="musicBtn" class="mini-btn" type="button">🔊 音乐</button>
+    </div>
+  </header>
+
+  <div class="hud" aria-label="分数">
+    <span>🪙 <b id="hudCoins">0</b></span>
+    <span>🍄 <b id="hudMush">0</b></span>
+    <span>⭐ <b id="hudScore">0</b></span>
+    <span>⏱ <b id="hudTime">40</b>s</span>
+  </div>
+
+  <div id="stageWrap" class="stage-wrap">
+    <canvas id="gameCanvas" width="420" height="640" aria-label="双人通关小游戏"></canvas>
+  </div>
+
+  <div id="coverOverlay" class="overlay">
+    <div class="overlay-card">
+      <div class="overlay-emoji">🍄👑</div>
+      <h1 id="coverTitle">婚礼大冒险开始啦！</h1>
+      <p id="coverText">双人自动往前跑，任意时刻点一下就跳！吃金币蘑菇、顶问号砖！</p>
+      <p>水管只挡路不会死，掉坑点一下原地重来！终点冲上斜坡：跳上旗杆顶或走到旗杆都能降旗，进城堡升旗放烟花！</p>
+      <div class="overlay-btns">
+        <button id="startBtn" class="big-btn primary" type="button">▶ 点击开始</button>
+        <button id="skipBtn" class="big-btn" type="button">📩 查看请柬</button>
+      </div>
+      <p id="clearedHint" class="hint" hidden>🎉 你已经通关过啦，再来一次刷新纪录，或者直接看请柬！</p>
+    </div>
+  </div>
+
+  <div id="fallOverlay" class="overlay" hidden>
+    <div class="overlay-card small">
+      <div class="overlay-emoji">🕳️😵</div>
+      <h2 id="fallTitle">哎呀，掉坑啦！</h2>
+      <p>没关系，原地重来，看准坑边再点跳哦</p>
+      <button id="retryBtn" class="big-btn primary" type="button">👆 点我继续</button>
+    </div>
+  </div>
+
+  <p class="tap-hint">👆 任意时刻点一下就跳 · 空格也可以 · 固定高度距离 · 终点冲坡跳旗杆进城堡</p>
+</section>
+
+<!-- ============ 结算 / 排行榜 ============ -->
+<section id="scoreSection" class="section" hidden>
+  <h2>🏆 通关结算</h2>
+  <p class="section-sub">金币×10 + 蘑菇×50 + 剩余秒×10 + 零掉坑×100 − 每次掉坑×50</p>
+  <div class="score-box">
+    <div>🪙 金币 <b id="finalCoins">0</b></div>
+    <div>🍄 蘑菇 <b id="finalMush">0</b></div>
+    <div>🕳️ 掉坑 <b id="finalFalls">0</b></div>
+    <div class="score-total">⭐ 总分 <b id="finalScore">0</b></div>
+  </div>
+  <form id="scoreForm" class="inline-form">
+    <input id="scoreName" type="text" maxlength="16" placeholder="输入你的大名上榜（如：张三）" autocomplete="name">
+    <button class="big-btn primary" type="submit">🚀 上排行榜</button>
+  </form>
+  <p id="scoreMsg" class="msg" role="status"></p>
+  <ol id="leaderboard" class="leaderboard"></ol>
+</section>
+
+<!-- ============ 请柬 ============ -->
+<main id="inviteSection" class="invite">
+  <div class="danmaku-stage" id="danmakuStage" aria-hidden="true"></div>
+  <h1 class="invite-title">我们结婚啦！</h1>
+  <p class="invite-narrator">—— 勇士，你的婚礼任务已刷新 ——</p>
+  <p class="names"><span id="groomName">新郎名字</span> <span class="heart">♥</span> <span id="brideName">新娘名字</span></p>
+  <p class="invite-copy" id="inviteCopy">欢迎来喝喜酒！</p>
+
+  <figure class="photo-frame" id="photoFrame">
+    <img id="couplePhoto" src="assets/couple-photo.svg" alt="新人真实照片（待填）">
+    <figcaption id="photoPlaceholder">📸 真实照片待填<br><small>把照片放到 public/assets/couple-photo.jpg 即可</small></figcaption>
+  </figure>
+
+  <div class="info-card">
+    <div class="info-row"><span>📅 日期</span><b id="dateText">2027 年 5 月 2 日 星期日 · 晚宴</b></div>
+    <div class="info-row"><span>⏰ 时间</span><b id="startTimeText">开席时间待填</b></div>
+    <div class="info-row"><span>📍 地点</span><b id="venueText">桐乡市平家门 · 乡下宴席</b></div>
+    <div class="info-row"><span>📌 地址</span><b id="addressText">浙江省嘉兴市桐乡市平家门</b></div>
+  </div>
+
+  <div class="invite-btns">
+    <a id="navAmap" class="big-btn primary link-btn" target="_blank" rel="noopener">🧭 高德导航</a>
+    <a id="navBaidu" class="big-btn link-btn" target="_blank" rel="noopener">🧭 百度地图</a>
+    <button id="copyAddrBtn" class="big-btn" type="button">📋 复制地址</button>
+    <button id="shareBtn" class="big-btn" type="button">💌 分享给朋友</button>
+    <button id="replayBtn" class="big-btn" type="button">🎮 再来一次</button>
+  </div>
+  <p id="inviteMsg" class="msg" role="status"></p>
+
+  <section class="bless-box">
+    <h2>💬 祝福弹幕墙</h2>
+    <p class="section-sub">点一句快捷祝福，或者自己写一句，你的话会飘过全场！昵称可不填。</p>
+    <div class="quick-phrases" id="quickPhrases"></div>
+    <form id="danmakuForm" class="danmaku-form">
+      <input id="danmakuName" type="text" maxlength="16" placeholder="昵称（可空，默认匿名亲友）">
+      <div class="danmaku-send-row">
+        <input id="danmakuText" type="text" maxlength="30" placeholder="写下你的祝福（最多30字）">
+        <span id="danmakuCount">0/30</span>
+        <button class="big-btn primary" type="submit">🚀 发射弹幕</button>
+      </div>
+    </form>
+    <p id="danmakuMsg" class="msg" role="status"></p>
+    <div class="admin-row">
+      <input id="adminToken" type="password" placeholder="管理员口令（删弹幕用）">
+      <button id="adminToggleBtn" class="mini-btn" type="button">🔐 进入管理</button>
+    </div>
+    <ul id="danmakuList" class="danmaku-list"></ul>
+  </section>
+
+  <p class="footer-note">🍄 2027 · 桐乡市平家门 —— 我们不见不散！🍄</p>
+</main>
+
+<script src="config.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
