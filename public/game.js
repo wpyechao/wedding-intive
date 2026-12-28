@@ -162,11 +162,24 @@
     [48, 16], [41, 24], [42, 8], [43, 16]
   ]));
   function currentTrack() { return state.mode === "cover" || state.mode === "finishing" || state.mode === "done" ? "wedding" : "game"; }
+  function unlockTone() {
+    if (!audioCtx) return;
+    try {
+      var buf = audioCtx.createBuffer(1, Math.max(1, Math.floor(audioCtx.sampleRate * 0.05)), audioCtx.sampleRate);
+      var src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(audioCtx.destination);
+      src.start();
+    } catch (e) {}
+  }
   function initAudio() {
-    if (audioCtx) { if (audioCtx.state === "suspended") audioCtx.resume().then(function () { if (musicOn) startBgm(); }).catch(function () {}); return; }
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    audioCtx = new AC();
-    if (audioCtx.state === "suspended") audioCtx.resume().then(function () { if (musicOn) startBgm(); }).catch(function () {});
+    if (!audioCtx) { try { audioCtx = new AC(); } catch (e) { return; } }
+    if (audioCtx.state !== "running") {
+      unlockTone();
+      var p = audioCtx.resume();
+      if (p && p.then) p.then(function () { unlockTone(); if (musicOn) setBgm(); }).catch(function () {});
+    }
   }
   function tone(freq, dur, type, vol, when, sweepTo) {
     if (!audioCtx || !musicOn) return;
@@ -214,7 +227,8 @@
     bgmVoices = []; bgmTrack = "";
   }
   function setBgm() {
-    if (!audioCtx || audioCtx.state !== "running" || !musicOn) return;
+    if (!musicOn) return;
+    if (!audioCtx || audioCtx.state !== "running") { initAudio(); return; }
     if (bgmTimer && bgmTrack === currentTrack()) return;
     stopBgm(); startBgm();
   }
@@ -533,6 +547,8 @@
   function resumeAudio() { initAudio(); setBgm(); }
   document.addEventListener("pointerdown", resumeAudio, { capture: true });
   document.addEventListener("touchstart", resumeAudio, { capture: true, passive: true });
+  document.addEventListener("touchend", resumeAudio, { capture: true, passive: true });
+  document.addEventListener("click", resumeAudio, { capture: true });
   document.addEventListener("keydown", resumeAudio, { capture: true });
   document.addEventListener("WeixinJSBridgeReady", resumeAudio, false);
   window.addEventListener("pageshow", resumeAudio);
