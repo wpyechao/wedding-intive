@@ -14,7 +14,7 @@ node server.js
 ## 生产部署
 
 - 线上地址：`https://wedding.impyc.cn`（阿里云 ECS `fund-ecs` / `47.117.183.134`，与 `fg/ha/vr/oil.impyc.cn` 同机共用 Nginx 443）
-- 代码目录：`/opt/wedding-invite`（`git clone https://github.com/wpyechao/wedding-intive.git`）；更新流程：本地 push 后在 ECS 执行 `cd /opt/wedding-invite && git pull --ff-only && systemctl restart wedding-invite`
+- 代码目录：`/opt/wedding-invite`（由 ECS 裸仓 `/opt/wedding-invite.git` 的 `post-receive` 钩子 checkout，并自动 `systemctl restart wedding-invite`）；本地仓库已加 remote `ecs` → `fund-ecs:/opt/wedding-invite.git`，发布只需在本地 push 完 GitHub 后再 `git push ecs main`（ECS 直连 GitHub HTTPS 时通时断，不依赖服务器侧 git pull）
 - 进程：systemd `wedding-invite.service`，`/usr/local/bin/node /opt/wedding-invite/server.js`，`PORT=3003`、`HOST=127.0.0.1`、`DATA_FILE=/var/lib/wedding-invite/data.json`；`ADMIN_TOKEN` 放在 `/etc/wedding-invite.env`（root 600），不要写进 git
 - 数据：`/var/lib/wedding-invite/data.json`（真实留言与排行榜），需要备份；内置 6 条弹幕在 `server.js` 里，不落盘
 - Nginx：`/etc/nginx/conf.d/wedding-invite.conf` 反代 `127.0.0.1:3003`；证书 `/etc/nginx/certs/wedding-impyc.crt/.key`，由 `/root/.acme.sh`（`dns_ali`，ec-256）签发并自动续期，续期后 `systemctl reload nginx`；80 端口由 `sites-available/default` 统一 301 到 HTTPS
