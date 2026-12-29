@@ -321,6 +321,10 @@ a { color: inherit; }
   touch-action: none;
 }
 
+.stage-wrap.is-ending {
+  touch-action: pan-y;
+}
+
 canvas#gameCanvas {
   display: block;
   width: 100%;
@@ -534,8 +538,6 @@ canvas#gameCanvas {
 @media (hover: hover) {
   .big-btn:hover { background: var(--gold-hi); }
   .big-btn.primary:hover { background: #b03f08; }
-  .wx-name-btn:hover { background: var(--green-hi); }
-  .wx-name-btn.is-refresh:hover { background: var(--paper-2); }
   .icon-btn:hover { background: var(--gold-hi); }
   .quick-phrases button:hover { background: var(--gold-hi); }
 }
@@ -678,31 +680,11 @@ input:focus {
   margin: 0;
 }
 
-.inline-form input { flex: 1 1 180px; }
+.inline-form input { flex: 1 1 100%; }
 
 .inline-form .big-btn {
-  flex: 0 0 auto;
+  flex: 1 1 100%;
   padding-inline: 16px;
-}
-
-.wx-name-btn {
-  flex: 0 0 auto;
-  padding-inline: 10px;
-  background: var(--green);
-  color: var(--ink);
-  font-size: 13px;
-  box-shadow: inset 0 3px 0 var(--green-hi), 0 4px 0 var(--ink);
-}
-
-.wx-name-btn:active {
-  box-shadow: inset 0 2px 0 var(--green-hi), 0 1px 0 var(--ink);
-}
-
-.wx-name-btn.is-refresh {
-  background: var(--white);
-  color: var(--muted);
-  font-size: 12px;
-  box-shadow: 0 3px 0 var(--ink);
 }
 
 .leaderboard {
@@ -1288,11 +1270,6 @@ html.rank-open body { overflow: hidden; }
 }
 
 .danmaku-name-row input { flex: 1 1 auto; }
-
-.danmaku-name-row .wx-name-btn {
-  min-height: 48px;
-  padding: 8px 10px;
-}
 
 .danmaku-send-row {
   display: flex;

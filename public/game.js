@@ -401,12 +401,13 @@
   }
   function resetRun() {
     state.x = 70; state.y = GROUND_Y; state.baseY = GROUND_Y; state.airT = 0; state.airDur = 0; state.blockedBy = null; state.bonusCoins = 0; state.falls = 0; state.elapsed = 0; state.flagAnim = 0; state.castleFlag = 0; state.fwCount = 0; state.dropVy = 0; state.finishT = 0; state.finishStartX = 0; state.finishStartY = GROUND_Y; state.flagHeight = 0; state.flagScore = 0; state.fallVx = 0; state.particles = []; state.fireworks = []; state.floaters = []; state.qCoins = []; state.landT = 9; state.coinCombo = 0; state.lastCoinAt = -9; state.shake = 0; state.confettiDone = false; state.runDustT = 0.2; state.lastTickSec = 99; state.lastHudScore = -1; state.startAt = performance.now();
+    var stageWrapEl = el("stageWrap"); if (stageWrapEl) stageWrapEl.classList.remove("is-ending");
     coins.forEach(function (k) { k.got = false; });
     mushrooms.forEach(function (k) { k.got = false; });
     qBlocks.forEach(function (q) { q.used = false; q.bump = 0; });
     state.mode = "running"; updateHud();
   }
-  function startGame() { coverOverlay.hidden = true; fallOverlay.hidden = true; el("scoreSection").hidden = true; resetRun(); initAudio(); setBgm(); }
+  function startGame() { coverOverlay.hidden = true; fallOverlay.hidden = true; el("scoreSection").hidden = true; el("scoreMsg").textContent = ""; resetRun(); initAudio(); setBgm(); }
   var startWaiting = false;
   function startFromTop() {
     if (startWaiting) return;
@@ -439,7 +440,6 @@
   function onLand(x) { state.landT = 0; sfxLand(); addDust(x, surfaceYAt(x), 5); }
   function coinSound() { if (state.time - state.lastCoinAt > 0.9) state.coinCombo = 0; sfxCoin(state.coinCombo); state.coinCombo++; state.lastCoinAt = state.time; }
   function pressJump() {
-    if (state.mode === "fallen") { retryFromPit(); return; }
     if (state.mode === "running") startNormalJump();
   }
   function checkpointFor(x) {
@@ -466,6 +466,7 @@
     if (state.mode === "finishing" || state.mode === "done") return;
     if (state.startAt) state.elapsed = (performance.now() - state.startAt) / 1000;
     state.mode = "finishing"; state.finishT = 0; state.finishStartX = state.x; state.finishStartY = Math.max(state.y, GROUND_Y - FLAG_POLE_H); state.blockedBy = null; state.flagAnim = 0; state.castleFlag = 0; state.fwCount = 0; state.confettiDone = false; state.fireworks = []; state.shake = 2;
+    var finishStage = el("stageWrap"); if (finishStage) finishStage.classList.add("is-ending");
     state.flagHeight = Math.max(0, Math.min(FLAG_POLE_H, GROUND_Y - state.finishStartY));
     state.flagScore = flagScoreFor(state.flagHeight);
     updateHud();
@@ -490,6 +491,7 @@
     localStorage.setItem("weddingLastScore", JSON.stringify(finalResult));
     paintResult(finalResult);
     state.mode = "done";
+    if (scoreNameInput && scoreNameInput.value.trim()) submitScore(true);
     setTimeout(function () { el("scoreSection").scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
   }
   function update(dt) {
@@ -882,8 +884,16 @@
   function frame(ts) { var dt = Math.min(0.05, (ts - state.lastTs) / 1000 || 0.016); state.lastTs = ts; update(dt); draw(); requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
   var stage = el("stageWrap");
-  stage.addEventListener("pointerdown", function (e) { if (state.mode === "cover" || !coverOverlay.hidden) return; e.preventDefault(); pressJump(); });
-  canvas.addEventListener("touchstart", function (e) { e.preventDefault(); }, { passive: false });
+  stage.addEventListener("pointerdown", function (e) {
+    if (state.mode !== "running") return;
+    if (e.target && e.target.closest && e.target.closest(".overlay")) return;
+    e.preventDefault();
+    pressJump();
+  });
+  canvas.addEventListener("touchstart", function (e) {
+    if (state.mode === "finishing" || state.mode === "done") return;
+    e.preventDefault();
+  }, { passive: false });
   window.addEventListener("keydown", function (e) {
     if (e.code === "Escape" && !el("rankModal").hidden) { closeRankModal(); return; }
     if (e.code !== "Space") return;
@@ -895,7 +905,6 @@
   });
   el("startBtn").addEventListener("click", startFromTop);
   el("retryBtn").addEventListener("click", retryFromPit);
-  fallOverlay.addEventListener("pointerdown", function () { retryFromPit(); });
   el("skipBtn").addEventListener("click", function () { resumeAudio(); el("inviteSection").scrollIntoView({ behavior: "smooth" }); });
   var brandLogo = document.querySelector(".logo");
   if (brandLogo) {
@@ -923,18 +932,7 @@
   document.addEventListener("click", function () { resumeAudio(true); }, { capture: true });
   document.addEventListener("keydown", function () { resumeAudio(true); }, { capture: true });
   document.addEventListener("WeixinJSBridgeReady", function () { resumeAudio(false); }, false);
-  window.addEventListener("pageshow", function (e) {
-    resumeAudio(false);
-    if (!e.persisted) return;
-    var hasPendingOAuth = false;
-    try {
-      var pageState = new URLSearchParams(location.search).get("state") || "";
-      var savedOAuthState = sessionStorage.getItem("wxOAuthState") || "";
-      hasPendingOAuth = !!(pageState && savedOAuthState && pageState === savedOAuthState);
-    } catch (err) {}
-    if (hasPendingOAuth) handleWxOAuthCallback();
-    else if (oauthBusy) { oauthBusy = false; setOAuthSplash(false); }
-  });
+  window.addEventListener("pageshow", function () { resumeAudio(false); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) resumeAudio(false); });
   if (window.WeixinJSBridge) resumeAudio(false);
   if (clearedBefore) {
@@ -949,12 +947,7 @@
       overlayRow.insertBefore(startBtnEl, rankBtnEl);
     }
     el("clearedHint").hidden = false;
-    var pendingOAuthState = "";
-    try { pendingOAuthState = sessionStorage.getItem("wxOAuthState") || ""; } catch (e) {}
-    var pageOAuthState = new URLSearchParams(location.search).get("state") || "";
-    if (!(pendingOAuthState && pageOAuthState === pendingOAuthState)) {
-      setTimeout(function () { el("inviteSection").scrollIntoView(); }, 150);
-    }
+    setTimeout(function () { el("inviteSection").scrollIntoView(); }, 150);
   }
   updateHud();
   function setText(id, v) { var n = el(id); if (n && v) n.textContent = v; }
@@ -1215,163 +1208,37 @@
     if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); openWeddingMap(); }
   });
   syncWeChatNav();
-  var oauthBusy = false, oauthHideTimer = null;
-  var wxOAuthConfigPromise = null;
-  function getWxOAuthConfig() {
-    if (wxOAuthConfigPromise) return wxOAuthConfigPromise;
-    wxOAuthConfigPromise = fetch("/api/wx-oauth/config")
-      .then(function (r) { if (!r.ok) throw new Error("config " + r.status); return r.json(); })
-      .catch(function () { wxOAuthConfigPromise = null; return null; });
-    return wxOAuthConfigPromise;
-  }
-  function setOAuthSplash(show, text) {
-    var root = document.documentElement;
-    var splash = document.getElementById("oauthSplash");
-    var textNode = document.getElementById("oauthSplashText");
-    if (show) {
-      if (oauthHideTimer) { clearTimeout(oauthHideTimer); oauthHideTimer = null; }
-      if (text && textNode) textNode.textContent = text;
-      root.classList.remove("oauth-leaving");
-      root.classList.add("oauth-pending");
-      if (splash) splash.setAttribute("aria-hidden", "false");
-      return;
-    }
-    if (!root.classList.contains("oauth-pending")) return;
-    root.classList.add("oauth-leaving");
-    if (splash) splash.setAttribute("aria-hidden", "true");
-    if (oauthHideTimer) clearTimeout(oauthHideTimer);
-    oauthHideTimer = setTimeout(function () {
-      root.classList.remove("oauth-pending", "oauth-leaving");
-      oauthHideTimer = null;
-    }, 200);
-  }
-  function jumpToNode(node) {
-    if (!node) return;
-    var root = document.documentElement;
-    var prev = root.style.scrollBehavior;
-    root.style.scrollBehavior = "auto";
-    try { node.scrollIntoView({ block: "start" }); } finally { root.style.scrollBehavior = prev; }
-  }
-  function jumpToY(y) {
-    var root = document.documentElement;
-    var prev = root.style.scrollBehavior;
-    root.style.scrollBehavior = "auto";
-    try { window.scrollTo(0, Math.max(0, y)); } finally { root.style.scrollBehavior = prev; }
-  }
-  function saveOAuthScroll(target) {
-    try {
-      var y = Math.round(window.scrollY || window.pageYOffset || 0);
-      var node = target === "score" ? el("scoreSection") : el("inviteSection");
-      sessionStorage.setItem("wxOAuthScrollY", String(y));
-      sessionStorage.setItem("wxOAuthRelY", String(node ? Math.round(-node.getBoundingClientRect().top) : y));
-      sessionStorage.setItem("wxOAuthScoreOpen", el("scoreSection").hidden ? "0" : "1");
-    } catch (e) {}
-  }
   var scoreNameInput = el("scoreName"), danmakuNameInput = el("danmakuName");
-  function refreshWxNameButtons() {
-    var saved = "";
-    try { saved = localStorage.getItem("weddingName") || ""; } catch (e) {}
-    ["wxNameBtnScore", "wxNameBtnDanmaku"].forEach(function (id) {
-      var btn = el(id); if (!btn) return;
-      btn.hidden = !isWeChat;
-      btn.classList.toggle("is-refresh", !!saved);
-      btn.textContent = saved ? "重新获取" : "一键取微信名";
-    });
-  }
   function rememberName(raw) {
     var v = (raw || "").trim().slice(0, 16);
     if (scoreNameInput.value !== v) scoreNameInput.value = v;
     if (danmakuNameInput.value !== v) danmakuNameInput.value = v;
     try { if (v) localStorage.setItem("weddingName", v); else localStorage.removeItem("weddingName"); } catch (e) {}
-    refreshWxNameButtons();
   }
-  function nameMsgNode(target) { return target === "score" ? el("scoreMsg") : el("danmakuMsg"); }
-  function showNameMsg(target, text) { var node = nameMsgNode(target); if (node) node.textContent = text || ""; }
-  function startWxOAuth(target) {
-    if (!isWeChat) { showNameMsg(target, "请在微信中打开后再取微信昵称"); return; }
-    if (oauthBusy) return;
-    oauthBusy = true;
-    saveOAuthScroll(target);
-    showNameMsg(target, "");
-    setOAuthSplash(true, "正在穿过水管去取微信昵称…");
-    getWxOAuthConfig()
-      .then(function (cfg) {
-        if (!cfg || !cfg.appId) { wxOAuthConfigPromise = null; oauthBusy = false; setOAuthSplash(false); showNameMsg(target, "微信昵称授权暂未配置好"); return; }
-        var state = Math.random().toString(36).slice(2) + Date.now().toString(36);
-        sessionStorage.setItem("wxOAuthState", state);
-        sessionStorage.setItem("wxOAuthReturn", target);
-        var redirect = encodeURIComponent(location.origin + "/");
-        location.replace("https://open.weixin.qq.com/connect/oauth2/authorize?appid=" + encodeURIComponent(cfg.appId) + "&redirect_uri=" + redirect + "&response_type=code&scope=snsapi_userinfo&state=" + encodeURIComponent(state) + "#wechat_redirect");
-      })
-      .catch(function () { oauthBusy = false; setOAuthSplash(false); showNameMsg(target, "网络开小差，稍后再试"); });
-  }
-  function restoreLastScore() {
-    try {
-      var savedResult = JSON.parse(localStorage.getItem("weddingLastScore") || "null");
-      if (savedResult && typeof savedResult.score === "number") { finalResult = savedResult; paintResult(savedResult); return true; }
-    } catch (e) {}
-    return false;
-  }
-  function handleWxOAuthCallback() {
-    var params = new URLSearchParams(location.search);
-    var state = params.get("state") || "", code = params.get("code") || "";
-    var savedState = "";
-    try { savedState = sessionStorage.getItem("wxOAuthState") || ""; } catch (e) {}
-    if (!state || !savedState || state !== savedState) return;
-    oauthBusy = false;
-    setOAuthSplash(true, "正在取回微信昵称…");
-    var target = "danmaku";
-    var savedScrollY = null, savedRelY = null, savedScoreOpen = false;
-    try {
-      target = sessionStorage.getItem("wxOAuthReturn") || "danmaku";
-      var rawY = sessionStorage.getItem("wxOAuthScrollY");
-      var rawRel = sessionStorage.getItem("wxOAuthRelY");
-      if (rawY !== null && rawY !== "" && isFinite(Number(rawY))) savedScrollY = Math.max(0, Number(rawY));
-      if (rawRel !== null && rawRel !== "" && isFinite(Number(rawRel))) savedRelY = Number(rawRel);
-      savedScoreOpen = sessionStorage.getItem("wxOAuthScoreOpen") === "1";
-      ["wxOAuthState", "wxOAuthReturn", "wxOAuthScrollY", "wxOAuthRelY", "wxOAuthScoreOpen"].forEach(function (k) { sessionStorage.removeItem(k); });
-    } catch (e) {}
-    function cleanUrl() {
-      var u = new URL(location.href);
-      u.searchParams.delete("code"); u.searchParams.delete("state");
-      history.replaceState(null, "", u.pathname + (u.searchParams.toString() ? "?" + u.searchParams.toString() : "") + u.hash);
+  var deviceIdCache = "";
+  function getDeviceId() {
+    if (deviceIdCache) return deviceIdCache;
+    var id = "";
+    try { id = localStorage.getItem("weddingDeviceId") || ""; } catch (e) {}
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
+      var rnd = "";
+      try {
+        if (window.crypto && window.crypto.getRandomValues) {
+          var buf = new Uint8Array(12); window.crypto.getRandomValues(buf);
+          for (var i = 0; i < buf.length; i++) rnd += ("0" + buf[i].toString(16)).slice(-2);
+        }
+      } catch (e) {}
+      if (!rnd) rnd = Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
+      id = ("d-" + rnd).slice(0, 64);
+      try { localStorage.setItem("weddingDeviceId", id); } catch (e) {}
     }
-    function finishToTarget() {
-      setOAuthSplash(false);
-      if (savedScoreOpen || target === "score") {
-        if (!restoreLastScore()) el("scoreSection").hidden = false;
-      }
-      var node = target === "score" ? el("scoreSection") : el("inviteSection");
-      var y = null;
-      if (savedRelY !== null && node) y = node.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) + savedRelY;
-      else if (savedScrollY !== null) y = savedScrollY;
-      if (y !== null) jumpToY(y);
-      else jumpToNode(node);
-    }
-    if (!code) { cleanUrl(); showNameMsg(target, "微信授权未完成，可再点一次按钮"); finishToTarget(); return; }
-    fetch("/api/wx-oauth/userinfo?code=" + encodeURIComponent(code))
-      .then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
-      .then(function (res) {
-        cleanUrl();
-        if (!res.ok || !res.data || !res.data.nickname) { showNameMsg(target, (res.data && res.data.error) || "获取微信昵称失败"); finishToTarget(); return; }
-        rememberName(res.data.nickname);
-        showNameMsg(target, "已填入微信昵称：" + res.data.nickname);
-        finishToTarget();
-      })
-      .catch(function () { cleanUrl(); showNameMsg(target, "网络开小差，昵称没取到"); finishToTarget(); });
+    deviceIdCache = id;
+    return id;
   }
   var savedName = localStorage.getItem("weddingName") || "";
   if (savedName) { scoreNameInput.value = savedName; danmakuNameInput.value = savedName; }
   scoreNameInput.addEventListener("input", function () { rememberName(scoreNameInput.value); });
   danmakuNameInput.addEventListener("input", function () { rememberName(danmakuNameInput.value); });
-  [["wxNameBtnScore", "score"], ["wxNameBtnDanmaku", "danmaku"]].forEach(function (pair) {
-    var btn = el(pair[0]); if (!btn) return;
-    btn.addEventListener("click", function () { startWxOAuth(pair[1]); });
-  });
-  refreshWxNameButtons();
-  if (isWeChat) {
-    try { if (!sessionStorage.getItem("wxOAuthState")) getWxOAuthConfig(); } catch (e) { getWxOAuthConfig(); }
-  }
   function fallbackCopy(txt) { var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); }
   el("shareBtn").addEventListener("click", function () {
     if (isWeChat) { inviteMsg("点右上角「···」→ 发送给朋友 / 分享到朋友圈，标题和封面已配好！"); return; }
@@ -1450,23 +1317,30 @@
   fetchState();
   setInterval(function () { if (dmList.length && Math.random() < 0.8) spawnFlyDanmaku(dmList[Math.floor(Math.random() * dmList.length)]); }, 3200);
   setInterval(function () { var r = el("inviteSection").getBoundingClientRect(); if (r.top < window.innerHeight && r.bottom > 0 && dmList.length && Math.random() < 0.6) spawnFlyDanmaku(dmList[Math.floor(Math.random() * dmList.length)]); }, 2000);
-  el("scoreForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    if (!finalResult) { el("scoreMsg").textContent = "先通关一次，再上榜哦！"; return; }
-    var rawName = el("scoreName").value.trim();
+  var scoreBusy = false;
+  function submitScore(auto) {
+    if (scoreBusy) return;
+    if (!finalResult) { if (!auto) el("scoreMsg").textContent = "先通关一次，再上榜哦！"; return; }
+    var rawName = scoreNameInput.value.trim();
     var name = rawName || localStorage.getItem("weddingName") || "匿名亲友";
     if (rawName) rememberName(rawName);
-    fetch("/api/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ name: name }, finalResult)) })
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        if (data.error) { el("scoreMsg").textContent = data.error; return; }
+    scoreBusy = true;
+    if (auto) el("scoreMsg").textContent = "正在自动上榜…";
+    fetch("/api/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ name: name, deviceId: getDeviceId() }, finalResult)) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (data) { return { ok: r.ok, data: data }; }); })
+      .then(function (res) {
+        scoreBusy = false;
+        var data = res.data || {};
+        if (!res.ok || data.error) { el("scoreMsg").textContent = data.error || "上榜失败，稍后再试"; return; }
         myEntryId = data.entry.id; localStorage.setItem("weddingEntryId", myEntryId);
         renderLeaderboard(data.scores || []);
         var rank = (data.scores || []).findIndex(function (s) { return s.id === myEntryId; }) + 1;
-        el("scoreMsg").textContent = "上榜成功！当前第 " + rank + " 名，恭喜" + name + "！";
+        if (data.keptBest) el("scoreMsg").textContent = "本次 " + finalResult.score + " 分，未超过本机最佳 " + data.entry.score + " 分，已保留最佳（第 " + rank + " 名）";
+        else el("scoreMsg").textContent = (auto ? "已自动上榜！" : "上榜成功！") + "当前第 " + rank + " 名，恭喜" + name + "！";
       })
-      .catch(function () { el("scoreMsg").textContent = "网络开小差，纪录先留在本地啦"; });
-  });
+      .catch(function () { scoreBusy = false; el("scoreMsg").textContent = "网络开小差，纪录先留在本地啦"; });
+  }
+  el("scoreForm").addEventListener("submit", function (e) { e.preventDefault(); submitScore(false); });
   var QUICK = ["新婚快乐！", "百年好合！", "早生贵子！", "天长地久！", "恭喜恭喜！", "来喝喜酒！"];
   var quickBox = el("quickPhrases");
   QUICK.forEach(function (t) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", function () { sendDanmaku(t); }); quickBox.appendChild(b); });
@@ -1492,6 +1366,5 @@
       .catch(function () { el("danmakuMsg").textContent = "网络开小差，稍后再试"; })
       .then(function () { setTimeout(function () { dmBusy = false; }, 5000); });
   }
-  handleWxOAuthCallback();
   resumeAudio();
 })();

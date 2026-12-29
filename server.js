@@ -106,8 +106,12 @@ function readBody(req) {
     req.on("error", reject);
   });
 }
+function publicScore(s) {
+  const { deviceId, ...rest } = s;
+  return rest;
+}
 function sortedScores() {
-  return [...db.scores].sort((a, b) => b.score - a.score || b.remaining - a.remaining || a.createdAt - b.createdAt).slice(0, 50);
+  return [...db.scores].sort((a, b) => b.score - a.score || b.remaining - a.remaining || a.createdAt - b.createdAt).slice(0, 50).map(publicScore);
 }
 
 // 微信 JS-SDK 签名：access_token / jsapi_ticket 内存缓存（官方 7200s，提前 300s 刷新）。未配置 WX_APP_ID/SECRET 时接口返回 503，前端静默跳过。
@@ -225,8 +229,25 @@ const server = http.createServer(async (req, res) => {
       if (!Number.isFinite(score)) score = coins * 10 + mushrooms * 50 + remaining * 10 + perfect * 100 - falls * 50 + flagScore;
       score = Math.max(0, Math.min(999999, Math.round(score)));
       const entry = { id: crypto.randomUUID(), name, score, coins, mushrooms, falls, remaining, perfect, flagScore, createdAt: Date.now() };
-      db.scores.push(entry); save();
-      return sendJson(res, 201, { entry, scores: sortedScores() });
+      const rawDevice = typeof b.deviceId === "string" ? b.deviceId.trim() : "";
+      const deviceId = /^[A-Za-z0-9_-]{8,64}$/.test(rawDevice) ? rawDevice : "";
+      let updated = false;
+      if (deviceId) {
+        entry.deviceId = deviceId;
+        const idx = db.scores.findIndex((s) => s.deviceId === deviceId);
+        if (idx >= 0) {
+          const old = db.scores[idx];
+          if (score >= old.score) {
+            entry.id = old.id;
+            if (score === old.score) entry.createdAt = old.createdAt;
+            db.scores[idx] = entry; updated = true;
+          } else {
+            return sendJson(res, 200, { entry: publicScore(old), scores: sortedScores(), keptBest: true });
+          }
+        } else db.scores.push(entry);
+      } else db.scores.push(entry);
+      save();
+      return sendJson(res, updated ? 200 : 201, { entry: publicScore(entry), scores: sortedScores(), updated });
     }
     if (req.method === "POST" && p === "/api/danmaku") {
       const ip = req.headers["x-forwarded-for"]?.toString().split(",")[0] || req.socket.remoteAddress || "unknown";
