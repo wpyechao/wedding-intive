@@ -111,7 +111,8 @@
   }
   function charFx() {
     var sx = 1, sy = 1;
-    if (state.landT !== undefined && state.landT < 0.16) { var k = 1 - state.landT / 0.16; sy = 1 - 0.18 * k; sx = 1 + 0.16 * k; }
+    if (state.landTicks < 3) { sy = 0.84; sx = 1.14; }
+    else if (state.landTicks < 6) { sy = 0.93; sx = 1.06; }
     else if (state.mode === "jumping" && state.airT < 0.14) { var k2 = state.airT / 0.14; sy = 1 + 0.1 * Math.sin(k2 * Math.PI * 0.5); sx = 1 - 0.08 * k2; }
     if (state.mode === "cover") sy *= 1 + 0.02 * Math.sin(state.time * 2.2);
     return { sx: sx, sy: sy };
@@ -139,10 +140,13 @@
   function drawBride(x, feetY, pose) {
     var legs = BRIDE_LEGS[pose] || BRIDE_LEGS.runA;
     var h = drawChar(BRIDE_BODY, legs, x, feetY, charFx());
-    var fl = Math.floor(state.time * 8) % 2 === 0 ? 2 : 5;
+    var lag = Math.round(state.veilSwing / 4) * 4;
     ctx.fillStyle = PAL.E;
-    ctx.fillRect(Math.round(x - 24 - fl), Math.round(feetY - h + 16), 4, 4);
-    ctx.fillRect(Math.round(x - 24 - fl), Math.round(feetY - h + 24), 4, 4);
+    ctx.fillRect(Math.round(x - 32 + lag), Math.round(feetY - h + 16), 4, 8);
+    ctx.fillStyle = PAL.e;
+    ctx.fillRect(Math.round(x - 36 + lag), Math.round(feetY - h + 28), 4, 8);
+    ctx.fillStyle = PAL.E;
+    ctx.fillRect(Math.round(x - 32 + lag), Math.round(feetY - h + 40), 4, 8);
     if (state.mode === "cover" && ((state.time + 0.6) % 3.9) < 0.14) {
       ctx.fillStyle = PAL.S;
       ctx.fillRect(Math.round(x - 8), Math.round(feetY - h + 20), 4, 4);
@@ -380,7 +384,7 @@
     if (bgmTimer && bgmTrack === currentTrack()) return;
     stopBgm(); startBgm();
   }
-  var state = { mode: "cover", x: 70, y: GROUND_Y, baseY: GROUND_Y, airT: 0, airDur: 0, jumpFrom: 0, jumpTo: 0, peak: 0, blockedBy: null, bonusCoins: 0, falls: 0, startAt: 0, elapsed: 0, flagAnim: 0, castleFlag: 0, fwCount: 0, dropVy: 0, finishT: 0, finishStartX: 0, finishStartY: GROUND_Y, flagHeight: 0, flagScore: 0, fallVx: 0, particles: [], camX: 0, lastTs: 0, time: 0, landT: 9, jumpId: 0, coinCombo: 0, lastCoinAt: -9, shake: 0, floaters: [], qCoins: [], fireworks: [], confettiDone: false, runDustT: 0, lastTickSec: 99, lastHudScore: -1 };
+  var state = { mode: "cover", x: 70, y: GROUND_Y, baseY: GROUND_Y, airT: 0, airDur: 0, jumpFrom: 0, jumpTo: 0, peak: 0, blockedBy: null, bonusCoins: 0, falls: 0, startAt: 0, elapsed: 0, flagAnim: 0, castleFlag: 0, fwCount: 0, dropVy: 0, finishT: 0, finishStartX: 0, finishStartY: GROUND_Y, flagHeight: 0, flagScore: 0, fallVx: 0, particles: [], camX: 0, lastTs: 0, time: 0, landTicks: 9, veilSwing: 0, veilV: 0, prevY: GROUND_Y, jumpId: 0, coinCombo: 0, lastCoinAt: -9, shake: 0, floaters: [], qCoins: [], fireworks: [], confettiDone: false, runDustT: 0, lastTickSec: 99, lastHudScore: -1 };
   var clearedBefore = localStorage.getItem("weddingCleared") === "1";
   var el = function (id) { return document.getElementById(id); };
   var hudCoins = el("hudCoins"), hudMush = el("hudMush"), hudScore = el("hudScore"), hudTime = el("hudTime");
@@ -400,7 +404,7 @@
     state.lastHudScore = sc;
   }
   function resetRun() {
-    state.x = 70; state.y = GROUND_Y; state.baseY = GROUND_Y; state.airT = 0; state.airDur = 0; state.blockedBy = null; state.bonusCoins = 0; state.falls = 0; state.elapsed = 0; state.flagAnim = 0; state.castleFlag = 0; state.fwCount = 0; state.dropVy = 0; state.finishT = 0; state.finishStartX = 0; state.finishStartY = GROUND_Y; state.flagHeight = 0; state.flagScore = 0; state.fallVx = 0; state.particles = []; state.fireworks = []; state.floaters = []; state.qCoins = []; state.landT = 9; state.coinCombo = 0; state.lastCoinAt = -9; state.shake = 0; state.confettiDone = false; state.runDustT = 0.2; state.lastTickSec = 99; state.lastHudScore = -1; state.startAt = performance.now();
+    state.x = 70; state.y = GROUND_Y; state.baseY = GROUND_Y; state.airT = 0; state.airDur = 0; state.blockedBy = null; state.bonusCoins = 0; state.falls = 0; state.elapsed = 0; state.flagAnim = 0; state.castleFlag = 0; state.fwCount = 0; state.dropVy = 0; state.finishT = 0; state.finishStartX = 0; state.finishStartY = GROUND_Y; state.flagHeight = 0; state.flagScore = 0; state.fallVx = 0; state.particles = []; state.fireworks = []; state.floaters = []; state.qCoins = []; state.landTicks = 9; state.veilSwing = 0; state.veilV = 0; state.prevY = GROUND_Y; state.coinCombo = 0; state.lastCoinAt = -9; state.shake = 0; state.confettiDone = false; state.runDustT = 0.2; state.lastTickSec = 99; state.lastHudScore = -1; state.startAt = performance.now();
     var stageWrapEl = el("stageWrap"); if (stageWrapEl) stageWrapEl.classList.remove("is-ending");
     coins.forEach(function (k) { k.got = false; });
     mushrooms.forEach(function (k) { k.got = false; });
@@ -429,7 +433,7 @@
   }
   function startNormalJump() {
     if (state.mode !== "running") return;
-    state.mode = "jumping"; state.blockedBy = null; state.baseY = state.y; state.jumpId++; state.landT = 9;
+    state.mode = "jumping"; state.blockedBy = null; state.baseY = state.y; state.jumpId++; state.landTicks = 9;
     addDust(state.x - 8, state.y, 3);
     state.jumpFrom = state.x; state.jumpTo = state.x + JUMP_DIST; state.peak = JUMP_PEAK; state.airT = 0; state.airDur = JUMP_AIR; sfxJump();
   }
@@ -437,7 +441,7 @@
   function burst(x, y, n, heart) { for (var i = 0; i < n; i++) state.particles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 320, vy: -Math.random() * 320 - 60, life: 1 + Math.random() * 0.8, heart: heart, color: ["#ff5d8f", "#ffd23e", "#5c94fc", "#2fae4e", "#e7402e"][i % 5] }); }
   function addDust(x, y, n) { for (var i = 0; i < n; i++) state.particles.push({ x: x + (Math.random() - 0.5) * 16, y: y - 2, vx: (Math.random() - 0.5) * 70, vy: -20 - Math.random() * 40, grav: 90, life: 0.35 + Math.random() * 0.2, dust: true, size: 4, color: "#e8dcc0" }); }
   function addFloater(x, y, text, color) { state.floaters.push({ x: x, y: y, text: text, color: color, life: 0.8 }); }
-  function onLand(x) { state.landT = 0; sfxLand(); addDust(x, surfaceYAt(x), 5); }
+  function onLand(x) { state.landTicks = 0; sfxLand(); addDust(x, surfaceYAt(x), 5); }
   function coinSound() { if (state.time - state.lastCoinAt > 0.9) state.coinCombo = 0; sfxCoin(state.coinCombo); state.coinCombo++; state.lastCoinAt = state.time; }
   function pressJump() {
     if (state.mode === "running") startNormalJump();
@@ -497,7 +501,16 @@
   function update(dt) {
     state.time += dt;
     if (state.startAt && ["running", "jumping", "dropping", "fallen"].indexOf(state.mode) >= 0) state.elapsed = (performance.now() - state.startAt) / 1000;
-    if (state.landT < 9) state.landT += dt;
+    if (state.landTicks < 6) state.landTicks++;
+    var vyNow = dt > 0 ? (state.y - state.prevY) / dt : 0;
+    var veilTarget;
+    if (state.mode === "jumping" || state.mode === "dropping") veilTarget = Math.max(-5, Math.min(5, -vyNow * 0.035));
+    else if (state.mode === "running") veilTarget = 1.5 + Math.abs(Math.sin(state.time * 18 - 1.8)) * 2.5;
+    else if (state.mode === "cover") veilTarget = Math.sin(state.time * 2.2 - 1.0) * 1.5;
+    else veilTarget = 0;
+    state.veilV += (910 * (veilTarget - state.veilSwing) - 30 * state.veilV) * dt;
+    state.veilSwing = Math.max(-6, Math.min(8, state.veilSwing + state.veilV * dt));
+    state.prevY = state.y;
     if (state.shake > 0) state.shake = Math.max(0, state.shake - 22 * dt);
     if (state.time - state.lastCoinAt > 0.9) state.coinCombo = 0;
     for (var pi = state.particles.length - 1; pi >= 0; pi--) {
@@ -881,7 +894,18 @@
     }
     ctx.restore();
   }
-  function frame(ts) { var dt = Math.min(0.05, (ts - state.lastTs) / 1000 || 0.016); state.lastTs = ts; update(dt); draw(); requestAnimationFrame(frame); }
+  var FIXED_STEP = 1 / 60, stepAcc = 0;
+  function frame(ts) {
+    var raw = state.lastTs ? (ts - state.lastTs) / 1000 : FIXED_STEP;
+    state.lastTs = ts;
+    if (!(raw > 0) || raw > 0.2) raw = FIXED_STEP;
+    stepAcc += raw;
+    var steps = 0;
+    while (stepAcc >= FIXED_STEP && steps < 6) { update(FIXED_STEP); stepAcc -= FIXED_STEP; steps++; }
+    if (steps >= 6) stepAcc = 0;
+    draw();
+    requestAnimationFrame(frame);
+  }
   requestAnimationFrame(frame);
   var stage = el("stageWrap");
   stage.addEventListener("pointerdown", function (e) {
